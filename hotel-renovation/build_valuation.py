@@ -464,6 +464,7 @@ flags = [
     "6. Programme: milestones C-1 (due 25/11) and C-2 (due 05/12) are past due at the valuation date - record % complete on site.",
     "7. EOT letter states no days - request a time-impact analysis before any extension is assessed (Part D).",
     "8. Site progress is entered per floor / area / room on the Floor-Room Breakdown sheet. Lines marked 'Whole Building' or 'Floor TBC' need re-allocating to floors once measured.",
+    "9. Guest rooms assumed 10 per floor on 1F-6F (101-110 ... 601-610) from the 60 WPC bathroom doors - confirm on the Room Register.",
 ]
 for i, t in enumerate(flags):
     rr = 33 + i
@@ -496,18 +497,44 @@ def lref(ci, n): return f"Lists!${L(ci)}$2:${L(ci)}${n+1}"
 # =====================================================================
 # FLOOR-ROOM BREAKDOWN  (site progress entered here)
 # =====================================================================
+# ---------- room register / tracker constants ----------
+RRN, RTN = "Room Register", "Room Tracker"; QRR, QRT = f"'{RRN}'", f"'{RTN}'"
+RFLOORS = ["1F", "2F", "3F", "4F", "5F", "6F", "7F"]
+RCOUNT = {"1F": 10, "2F": 10, "3F": 10, "4F": 10, "5F": 10, "6F": 10, "7F": 0}
+SLOTS = 20
+TRADES = ["Flooring (porcelain)", "False Ceiling", "Wiring", "Plumbing / Water Pipes", "Painting",
+          "Bathroom (tiling & fittings)", "Doors (WPC / entrance)", "AC (owner scope)", "Beds & FF&E", "Modem / ELV"]
+RR_FIRST, RR_LAST = 5, 5 + len(RFLOORS) - 1           # register rows
+AV_HDR = RR_LAST + 5                                   # averages header row
+AV_FIRST = AV_HDR + 1
+AV_KEYS = RFLOORS + ["Whole Building"]
+AV_LAST = AV_FIRST + len(AV_KEYS) - 1
+RT_FIRST = 6
+RT_LAST = RT_FIRST + len(RFLOORS) * SLOTS - 1
+def rr(col): return f"{QRR}!${col}${RR_FIRST}:${col}${RR_LAST}"
+def rt(col): return f"{QRT}!${col}${RT_FIRST}:${col}${RT_LAST}"
+AVG_TBL = f"{QRR}!$B${AV_FIRST}:${L(1+len(TRADES))}${AV_LAST}"
+AVG_ROWS = f"{QRR}!$A${AV_FIRST}:$A${AV_LAST}"
+AVG_COLS = f"{QRR}!$B${AV_HDR}:${L(1+len(TRADES))}${AV_HDR}"
+# which breakdown lines take progress from the room tracker
+LINK = {"A-3": "Flooring (porcelain)", "A-5": "Wiring", "A-7": "False Ceiling", "A-14": "Plumbing / Water Pipes",
+        "A-8": "Painting", "A-9": "Bathroom (tiling & fittings)", "A-12": "Doors (WPC / entrance)", "B-9b": "Modem / ELV"}
+ROOM_AREAS = ("Guest Rooms", "Guest Bathrooms", WF)
+LINKFILL = fill("E2EFDA")
+
 E = wb.create_sheet(BDN)
 title(E, "FLOOR & ROOM BREAKDOWN  -  site progress entered per item / floor / area / room  (rolls up to Parts A & B)",
       "Each contract item is allocated to floors and areas (col H, must total 100% per item - checked on sheets A and B). Enter the site-verified CURRENT % per line in col L. "
       "Default allocations follow the floors named in the contractor's documents; where no floor is named the line is 'Whole Building' or 'Floor TBC' - re-allocate once measured. "
       "ROOM-WISE: to value room by room, copy a line into the spare rows, enter the room numbers (col G) and split the allocation % (e.g. 3F Guest Rooms 301-306 50% / 307-312 50%). "
-      "Previous amounts are spread pro-rata to the allocation.", "R")
+      "Previous amounts are spread pro-rata to the allocation. GREEN current % = taken automatically from the Room Tracker (floor average of that trade minus previous %); type over it to override. "
+      "Room No(s). on floor lines come from the Room Register.", "T")
 E.row_dimensions[2].height = 48
 hE = [("Line", 5), ("Item Ref", 7), ("Item Description (auto)", 34), ("Category", 26), ("Floor", 11),
-      ("Area / Room Type", 18), ("Room No(s).", 11), ("Allocation % of Item", 9), ("Allocated Value (RO)", 12),
-      ("Allocated Previous (RO)", 12), ("Previous %", 8), ("CURRENT % this Period (site)", 10), ("Current Amount (RO)", 12),
+      ("Area / Room Type", 18), ("Room No(s). (from Room Register)", 13), ("Allocation % of Item", 9), ("Allocated Value (RO)", 12),
+      ("Allocated Previous (RO)", 12), ("Previous %", 8), ("CURRENT % this Period (yellow = enter; green = from Room Tracker)", 12), ("Current Amount (RO)", 12),
       ("Cumulative % to Date", 9), ("Cumulative Amount (RO)", 12), ("Balance to Complete (RO)", 12),
-      ("Basis of Allocation", 30), ("Site Remarks", 26)]
+      ("Basis of Allocation", 30), ("Site Remarks", 26), ("Room Tracker Trade (link)", 18), ("Room Tracker % to Date (floor avg)", 11)]
 headers(E, 5, hE)
 qa_, qb_ = "'A-Works Executed'", "'B-Variations'"
 aR = lambda c: f"{qa_}!${c}${r0}:${c}${lastA}"
@@ -530,19 +557,31 @@ for i in range(len(BD_ROWS) + BD_SPARE):
     E[f"N{r}"] = f'=IF(I{r}>0,K{r}+N(L{r}),"")'
     E[f"O{r}"] = f"=J{r}+M{r}"
     E[f"P{r}"] = f'=IF(I{r}>0,I{r}-O{r},"")'
-    for c in range(1, 19):
+    E[f"T{r}"] = (f'=IF(S{r}="","",IFERROR(INDEX({AVG_TBL},MATCH(E{r},{AVG_ROWS},0),MATCH(S{r},{AVG_COLS},0)),""))')
+    linked = False
+    if i < len(BD_ROWS):
+        if ref in LINK and (fl in RFLOORS or fl == "Whole Building"):
+            E[f"S{r}"] = LINK[ref]; linked = True
+            E[f"L{r}"] = f'=IF(ISNUMBER(T{r}),MAX(0,T{r}-N(K{r})),0)'
+        if fl in RFLOORS and ar_ in ROOM_AREAS:
+            E[f"G{r}"] = (f'=IFERROR(IF(INDEX({rr("B")},MATCH(E{r},{rr("A")},0))=0,"no rooms",'
+                          f'INDEX({rr("C")},MATCH(E{r},{rr("A")},0))&"-"&INDEX({rr("D")},MATCH(E{r},{rr("A")},0))),"")')
+        elif fl == "Whole Building" and ar_ in ("Guest Rooms", "Guest Bathrooms"):
+            E[f"G{r}"] = f'="All "&{QRR}!$B${RR_LAST+1}&" rooms"'
+    for c in range(1, 21):
         cell = E.cell(row=r, column=c); cell.border = BD; cell.font = f(); cell.alignment = WR
     for c in "IJMOP": E[f"{c}{r}"].number_format = RO
-    for c in "HKLN": E[f"{c}{r}"].number_format = PCT
-    for c in "BDEFGHLR": E[f"{c}{r}"].fill = INPUT
-    for c in "ACIJKMNOP": E[f"{c}{r}"].fill = CALC
+    for c in "HKLNT": E[f"{c}{r}"].number_format = PCT
+    for c in "BDEFGHLRS": E[f"{c}{r}"].fill = INPUT
+    for c in "ACIJKMNOPT": E[f"{c}{r}"].fill = CALC
+    if linked: E[f"L{r}"].fill = LINKFILL
     if i < len(BD_ROWS):
         for c in "BDEFH": E[f"{c}{r}"].font = f(c="0000FF")
     E[f"A{r}"].alignment = CT
 tE = BD_LAST + 1
 E[f"A{tE}"] = "TOTAL"; E.merge_cells(f"A{tE}:G{tE}")
 for c in "IJMOP": E[f"{c}{tE}"] = f"=SUM({c}{BD_FIRST}:{c}{BD_LAST})"; E[f"{c}{tE}"].number_format = RO
-for c in range(1, 19):
+for c in range(1, 21):
     E.cell(row=tE, column=c).font = f(True); E.cell(row=tE, column=c).border = Border(top=Side(style="medium"), bottom=Side(style="double"))
 for k, (ci, n, cols_) in {"fl": (1, len(FLOORS), "E"), "ar": (2, len(AREAS), "F"), "ct": (3, len(CATS), "D")}.items():
     d_ = DataValidation(type="list", formula1=lref(ci, n), allow_blank=True); E.add_data_validation(d_)
@@ -552,7 +591,104 @@ pc.error = "Enter a percentage between 0% and 100%"; E.add_data_validation(pc)
 pc.add(f"L{BD_FIRST}:L{BD_LAST}"); pc.add(f"H{BD_FIRST}:H{BD_LAST}")
 E.conditional_formatting.add(f"N{BD_FIRST}:N{BD_LAST}", FormulaRule(formula=[f'AND(ISNUMBER(N{BD_FIRST}),N{BD_FIRST}>1)'], fill=fill("FFC7CE"), font=Font(color="9C0006")))
 E.freeze_panes = f"H{BD_FIRST}"
-E.auto_filter.ref = f"A5:R{BD_LAST}"
+E.auto_filter.ref = f"A5:T{BD_LAST}"
+dvt = DataValidation(type="list", formula1=f"{QRR}!$B${AV_HDR}:${L(1+len(TRADES))}${AV_HDR}", allow_blank=True)
+E.add_data_validation(dvt); dvt.add(f"S{BD_FIRST}:S{BD_LAST}")
+
+# =====================================================================
+# ROOM REGISTER (rooms per floor, numbering, floor averages per trade)
+# =====================================================================
+RRs = wb.create_sheet(RRN)
+title(RRs, "ROOM REGISTER  -  guest rooms per floor & floor-average progress by trade",
+      "Default: 10 guest rooms per floor on 1F-6F (rooms 101-110 ... 601-610 = 60 rooms), based on 60 WPC bathroom doors in item A-12 - CONFIRM ON SITE. "
+      "Change the number of rooms (max 20 per floor) or first room number here; the Room Tracker and the room ranges on the breakdown update automatically.", "K")
+for ci, (h, w) in enumerate([("Floor", 16), ("No. of Guest Rooms (input)", 12), ("First Room No. (input)", 12),
+                             ("Last Room No.", 12), ("Remarks", 30)], 1):
+    c = RRs.cell(row=4, column=ci, value=h); c.font = f(True, 8, "FFFFFF"); c.fill = fill(HDR); c.alignment = CT; c.border = BD
+    RRs.column_dimensions[L(ci)].width = w
+RRs.row_dimensions[4].height = 30
+for i, fl in enumerate(RFLOORS):
+    r = RR_FIRST + i
+    RRs[f"A{r}"] = fl; RRs[f"B{r}"] = RCOUNT[fl]; RRs[f"C{r}"] = int(fl[0]) * 100 + 1
+    RRs[f"D{r}"] = f'=IF(B{r}>0,C{r}+B{r}-1,"")'
+    RRs[f"E{r}"] = "Assumed - confirm" if RCOUNT[fl] else "No guest rooms assumed - enter count if any"
+    for c in "ABCDE":
+        RRs[f"{c}{r}"].border = BD; RRs[f"{c}{r}"].font = f()
+    for c in "BC": RRs[f"{c}{r}"].fill = INPUT; RRs[f"{c}{r}"].font = f(c="0000FF")
+    RRs[f"D{r}"].fill = CALC
+RRs[f"A{RR_LAST+1}"] = "TOTAL ROOMS"; RRs[f"B{RR_LAST+1}"] = f"=SUM(B{RR_FIRST}:B{RR_LAST})"
+RRs[f"A{RR_LAST+1}"].font = f(True); RRs[f"B{RR_LAST+1}"].font = f(True)
+cnt = DataValidation(type="whole", operator="between", formula1="0", formula2=str(SLOTS), allow_blank=False)
+cnt.error = f"0 to {SLOTS} rooms per floor (tracker has {SLOTS} slots per floor)"; RRs.add_data_validation(cnt)
+cnt.add(f"B{RR_FIRST}:B{RR_LAST}")
+RRs[f"A{AV_HDR-1}"] = "FLOOR-AVERAGE % COMPLETE BY TRADE (from Room Tracker; blank rooms count as 0%)"
+RRs[f"A{AV_HDR-1}"].font = f(True, 10)
+RRs.cell(row=AV_HDR, column=1, value="Floor")
+for j, t in enumerate(TRADES):
+    RRs.cell(row=AV_HDR, column=2 + j, value=t)
+RRs.cell(row=AV_HDR, column=2 + len(TRADES), value="All Trades")
+for j in range(1, 3 + len(TRADES)):
+    c = RRs.cell(row=AV_HDR, column=j); c.font = f(True, 8, "FFFFFF"); c.fill = fill(HDR); c.alignment = CT; c.border = BD
+    if j > 5: RRs.column_dimensions[L(j)].width = 12
+RRs.row_dimensions[AV_HDR].height = 44
+for i, key in enumerate(AV_KEYS):
+    r = AV_FIRST + i
+    RRs[f"A{r}"] = key; RRs[f"A{r}"].font = f(True); RRs[f"A{r}"].border = BD
+    for j in range(len(TRADES)):
+        tc = L(4 + j)   # tracker trade columns start at D
+        if key == "Whole Building":
+            fm = f'=IF(COUNTIF({rt("B")},1)>0,SUMIFS({rt(tc)},{rt("B")},1)/COUNTIF({rt("B")},1),"")'
+        else:
+            fm = f'=IF(COUNTIFS({rt("A")},$A{r},{rt("B")},1)>0,SUMIFS({rt(tc)},{rt("A")},$A{r},{rt("B")},1)/COUNTIFS({rt("A")},$A{r},{rt("B")},1),"")'
+        c = RRs.cell(row=r, column=2 + j, value=fm); c.number_format = PCT; c.border = BD; c.fill = CALC; c.font = f()
+    c = RRs.cell(row=r, column=2 + len(TRADES))
+    c.value = f'=IF(COUNT(B{r}:{L(1+len(TRADES))}{r})>0,AVERAGE(B{r}:{L(1+len(TRADES))}{r}),"")'
+    c.number_format = PCT; c.border = BD; c.fill = CALC; c.font = f(True)
+RRs.conditional_formatting.add(f"B{AV_FIRST}:{L(2+len(TRADES))}{AV_LAST}",
+    FormulaRule(formula=[f'AND(ISNUMBER(B{AV_FIRST}),B{AV_FIRST}>=1)'], fill=fill("C6EFCE"), font=Font(color="006100")))
+setup(RRs)
+
+# =====================================================================
+# ROOM TRACKER (one row per room, cumulative % complete per trade)
+# =====================================================================
+RTs = wb.create_sheet(RTN)
+title(RTs, "ROOM PROGRESS TRACKER  -  cumulative % complete per room and trade (site inspection)",
+      "Enter the CUMULATIVE % complete to date for each room & trade (yellow). Rooms come from the Room Register; greyed rows are unused slots and are ignored. "
+      "Floor averages feed the green current % on the Floor-Room Breakdown (AC is owner's scope - tracked for information only).", "R")
+hT = [("Floor", 7), ("Active (1 = room exists)", 8), ("Room No.", 9)] + [(t, 11) for t in TRADES] +      [("Room Overall %", 10), ("Room Status", 14), ("Inspected by / Date", 16), ("Snags / Remarks", 30)]
+headers(RTs, 5, hT)
+r = RT_FIRST
+for fl in RFLOORS:
+    for slot in range(1, SLOTS + 1):
+        RTs[f"A{r}"] = fl
+        RTs[f"B{r}"] = f'=IF({slot}<=INDEX({rr("B")},MATCH(A{r},{rr("A")},0)),1,0)'
+        RTs[f"C{r}"] = f'=IF(B{r}=1,INDEX({rr("C")},MATCH(A{r},{rr("A")},0))+{slot - 1},"")'
+        last_tc = L(3 + len(TRADES))
+        RTs[f"{L(4+len(TRADES))}{r}"] = f'=IF(B{r}=1,SUM(D{r}:{last_tc}{r})/{len(TRADES)},"")'
+        oc = L(4 + len(TRADES))
+        RTs[f"{L(5+len(TRADES))}{r}"] = (f'=IF(B{r}<>1,"",IF(COUNT(D{r}:{last_tc}{r})=0,"Not inspected",'
+                                         f'IF({oc}{r}>=1,"Complete",IF({oc}{r}>0,"In progress","Not started"))))')
+        for c in range(1, 8 + len(TRADES)):
+            cell = RTs.cell(row=r, column=c); cell.border = BD; cell.font = f()
+        for j in range(len(TRADES)):
+            cc = RTs.cell(row=r, column=4 + j); cc.fill = INPUT; cc.number_format = PCT
+        for c in ("A", "B", "C", oc, L(5 + len(TRADES))):
+            RTs[f"{c}{r}"].fill = CALC
+        RTs[f"{oc}{r}"].number_format = PCT
+        RTs[f"C{r}"].font = f(True); RTs[f"C{r}"].alignment = CT; RTs[f"B{r}"].alignment = CT
+        r += 1
+lastcolT = L(7 + len(TRADES))
+RTs.conditional_formatting.add(f"A{RT_FIRST}:{lastcolT}{RT_LAST}",
+    FormulaRule(formula=[f"$B{RT_FIRST}=0"], fill=fill("BFBFBF"), font=Font(color="808080")))
+RTs.conditional_formatting.add(f"{L(5+len(TRADES))}{RT_FIRST}:{L(5+len(TRADES))}{RT_LAST}",
+    FormulaRule(formula=[f'{L(5+len(TRADES))}{RT_FIRST}="Complete"'], fill=fill("C6EFCE"), font=Font(color="006100")))
+pt = DataValidation(type="decimal", operator="between", formula1="0", formula2="1", allow_blank=True)
+pt.error = "Enter cumulative % complete between 0% and 100%"; RTs.add_data_validation(pt)
+pt.add(f"D{RT_FIRST}:{L(3+len(TRADES))}{RT_LAST}")
+RTs.freeze_panes = f"D{RT_FIRST}"
+RTs.auto_filter.ref = f"A5:{lastcolT}{RT_LAST}"
+setup(RTs)
+RRs.sheet_properties.tabColor = "00B050"; RTs.sheet_properties.tabColor = "00B050"
 setup(E)
 
 # =====================================================================
@@ -641,6 +777,6 @@ for ws, col in ((S, NAVY), (A, "548235"), (B, "C65911"), (Cs, "7030A0"), (D, "C0
     ws.sheet_properties.tabColor = col
 FSM.sheet_properties.tabColor = "0070C0"; CSM.sheet_properties.tabColor = "0070C0"; ASM.sheet_properties.tabColor = "0070C0"
 E.sheet_properties.tabColor = "FFC000"
-order = ["Summary", "Floor Summary", "Category Summary", "Area Summary", BDN, "A-Works Executed", "B-Variations", "C-Programme", "D-EOT Claim", "Lists"]
+order = ["Summary", "Floor Summary", "Category Summary", "Area Summary", BDN, RTN, RRN, "A-Works Executed", "B-Variations", "C-Programme", "D-EOT Claim", "Lists"]
 wb._sheets = [wb[n] for n in order]
 wb.save(OUT); print("saved", OUT)
