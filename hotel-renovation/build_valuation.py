@@ -464,7 +464,7 @@ flags = [
     "6. Programme: milestones C-1 (due 25/11) and C-2 (due 05/12) are past due at the valuation date - record % complete on site.",
     "7. EOT letter states no days - request a time-impact analysis before any extension is assessed (Part D).",
     "8. Site progress is entered per floor / area / room on the Floor-Room Breakdown sheet. Lines marked 'Whole Building' or 'Floor TBC' need re-allocating to floors once measured.",
-    "9. Guest rooms assumed 10 per floor on 1F-6F (101-110 ... 601-610) from the 60 WPC bathroom doors - confirm on the Room Register.",
+    "9. Guest rooms assumed 10 per floor on 1F-6F (101-110 ... 601-610) from the 60 WPC bathroom doors; corridors GF-6F and the GF lobby are tracked too - confirm on the Room Register.",
 ]
 for i, t in enumerate(flags):
     rr = 33 + i
@@ -500,28 +500,50 @@ def lref(ci, n): return f"Lists!${L(ci)}$2:${L(ci)}${n+1}"
 # ---------- room register / tracker constants ----------
 RRN, RTN = "Room Register", "Room Tracker"; QRR, QRT = f"'{RRN}'", f"'{RTN}'"
 RFLOORS = ["1F", "2F", "3F", "4F", "5F", "6F", "7F"]
+AFLOORS = ["GF"] + RFLOORS                      # floors in the averages table
 RCOUNT = {"1F": 10, "2F": 10, "3F": 10, "4F": 10, "5F": 10, "6F": 10, "7F": 0}
 SLOTS = 20
 TRADES = ["Flooring (porcelain)", "False Ceiling", "Wiring", "Plumbing / Water Pipes", "Painting",
-          "Bathroom (tiling & fittings)", "Doors (WPC / entrance)", "AC (owner scope)", "Beds & FF&E", "Modem / ELV"]
-RR_FIRST, RR_LAST = 5, 5 + len(RFLOORS) - 1           # register rows
-AV_HDR = RR_LAST + 5                                   # averages header row
+          "Wall Cladding / Veneer", "Marble", "Bathroom (tiling & fittings)", "Doors (WPC / fire / entrance)",
+          "AC (owner scope)", "Beds & FF&E", "Modem / ELV / CCTV"]
+NA = {"Room": {"Wall Cladding / Veneer", "Marble"},
+      "Corridor": {"Marble", "Bathroom (tiling & fittings)", "Beds & FF&E"},
+      "Lobby": {"Plumbing / Water Pipes", "Wall Cladding / Veneer", "Bathroom (tiling & fittings)"}}
+# common areas: (space id, floor, type, description, include)
+COMMON = [("GF-LOB", "GF", "Lobby", "Entrance lobby & reception, corridor to lifts", 1),
+          ("GF-COR", "GF", "Corridor", "Ground floor corridor", 1)] + \
+         [(f"{x}-COR", x, "Corridor", f"{x} guest corridor", 1) for x in ["1F", "2F", "3F", "4F", "5F", "6F"]] + \
+         [("7F-COR", "7F", "Corridor", "7F corridor (include if in scope)", 0)] + [("", "", "", "Spare - define", 0)] * 3
+RR_FIRST, RR_LAST = 5, 5 + len(RFLOORS) - 1            # room register rows 5-11, total row 12
+CA_HDR = RR_LAST + 4                                    # common-area header row
+CA_FIRST = CA_HDR + 1
+CA_LAST = CA_FIRST + len(COMMON) - 1
+GROUPS = ["Rooms", "Corridor", "Lobby", "Floor"]
+GTYPE = {"Rooms": "Room", "Corridor": "Corridor", "Lobby": "Lobby"}
+AV_HDR = CA_LAST + 4
 AV_FIRST = AV_HDR + 1
-AV_KEYS = RFLOORS + ["Whole Building"]
+AV_KEYS = [(fl, g) for fl in AFLOORS + ["Whole Building"] for g in GROUPS]
 AV_LAST = AV_FIRST + len(AV_KEYS) - 1
 RT_FIRST = 6
-RT_LAST = RT_FIRST + len(RFLOORS) * SLOTS - 1
+RT_ROOM_LAST = RT_FIRST + len(RFLOORS) * SLOTS - 1
+RT_LAST = RT_ROOM_LAST + len(COMMON)
+TC0 = 5                                                 # tracker: first trade column (E)
+TCL = TC0 + len(TRADES) - 1                             # last trade column
 def rr(col): return f"{QRR}!${col}${RR_FIRST}:${col}${RR_LAST}"
 def rt(col): return f"{QRT}!${col}${RT_FIRST}:${col}${RT_LAST}"
-AVG_TBL = f"{QRR}!$B${AV_FIRST}:${L(1+len(TRADES))}${AV_LAST}"
+AVG_TBL = f"{QRR}!$D${AV_FIRST}:${L(3+len(TRADES))}${AV_LAST}"
 AVG_ROWS = f"{QRR}!$A${AV_FIRST}:$A${AV_LAST}"
-AVG_COLS = f"{QRR}!$B${AV_HDR}:${L(1+len(TRADES))}${AV_HDR}"
-# which breakdown lines take progress from the room tracker
-LINK = {"A-3": "Flooring (porcelain)", "A-5": "Wiring", "A-7": "False Ceiling", "A-14": "Plumbing / Water Pipes",
-        "A-8": "Painting", "A-9": "Bathroom (tiling & fittings)", "A-12": "Doors (WPC / entrance)", "B-9b": "Modem / ELV"}
+AVG_COLS = f"{QRR}!$D${AV_HDR}:${L(3+len(TRADES))}${AV_HDR}"
+# which breakdown lines take progress from the tracker
+LINK = {"A-3": "Flooring (porcelain)", "A-5": "Wiring", "A-6": "Flooring (porcelain)", "A-7": "False Ceiling",
+        "A-14": "Plumbing / Water Pipes", "A-8": "Painting", "A-9": "Bathroom (tiling & fittings)",
+        "A-12": "Doors (WPC / fire / entrance)", "A-17": "Marble", "B-1": "Wall Cladding / Veneer",
+        "B-9b": "Modem / ELV / CCTV"}
 ROOM_AREAS = ("Guest Rooms", "Guest Bathrooms", WF)
 LINKFILL = fill("E2EFDA")
-
+def grp_formula(r):
+    return (f'IF(OR(F{r}="Guest Rooms",F{r}="Guest Bathrooms"),"Rooms",IF(F{r}="Corridor","Corridor",'
+            f'IF(F{r}="Lobby & Reception","Lobby",IF(F{r}="{WF}","Floor",""))))')
 E = wb.create_sheet(BDN)
 title(E, "FLOOR & ROOM BREAKDOWN  -  site progress entered per item / floor / area / room  (rolls up to Parts A & B)",
       "Each contract item is allocated to floors and areas (col H, must total 100% per item - checked on sheets A and B). Enter the site-verified CURRENT % per line in col L. "
@@ -557,15 +579,22 @@ for i in range(len(BD_ROWS) + BD_SPARE):
     E[f"N{r}"] = f'=IF(I{r}>0,K{r}+N(L{r}),"")'
     E[f"O{r}"] = f"=J{r}+M{r}"
     E[f"P{r}"] = f'=IF(I{r}>0,I{r}-O{r},"")'
-    E[f"T{r}"] = (f'=IF(S{r}="","",IFERROR(INDEX({AVG_TBL},MATCH(E{r},{AVG_ROWS},0),MATCH(S{r},{AVG_COLS},0)),""))')
+    E[f"T{r}"] = (f'=IF(S{r}="","",IFERROR(INDEX({AVG_TBL},MATCH(E{r}&"|"&{grp_formula(r)},{AVG_ROWS},0),MATCH(S{r},{AVG_COLS},0)),""))')
     linked = False
     if i < len(BD_ROWS):
-        if ref in LINK and (fl in RFLOORS or fl == "Whole Building"):
+        if ref in LINK and (fl in AFLOORS or fl == "Whole Building") and ar_ in ROOM_AREAS + ("Corridor", "Lobby & Reception", "Whole Building"):
             E[f"S{r}"] = LINK[ref]; linked = True
             E[f"L{r}"] = f'=IF(ISNUMBER(T{r}),MAX(0,T{r}-N(K{r})),0)'
         if fl in RFLOORS and ar_ in ROOM_AREAS:
             E[f"G{r}"] = (f'=IFERROR(IF(INDEX({rr("B")},MATCH(E{r},{rr("A")},0))=0,"no rooms",'
-                          f'INDEX({rr("C")},MATCH(E{r},{rr("A")},0))&"-"&INDEX({rr("D")},MATCH(E{r},{rr("A")},0))),"")')
+                          f'INDEX({rr("C")},MATCH(E{r},{rr("A")},0))&"-"&INDEX({rr("D")},MATCH(E{r},{rr("A")},0))),"")'
+                          + (f'&" + {fl}-COR"' if ar_ == WF else ""))
+        elif fl == "GF" and ar_ == WF:
+            E[f"G{r}"] = "GF-LOB + GF-COR"
+        elif fl in AFLOORS and ar_ == "Corridor":
+            E[f"G{r}"] = f"{fl}-COR"
+        elif fl == "GF" and ar_ == "Lobby & Reception":
+            E[f"G{r}"] = "GF-LOB"
         elif fl == "Whole Building" and ar_ in ("Guest Rooms", "Guest Bathrooms"):
             E[f"G{r}"] = f'="All "&{QRR}!$B${RR_LAST+1}&" rooms"'
     for c in range(1, 21):
@@ -592,18 +621,19 @@ pc.add(f"L{BD_FIRST}:L{BD_LAST}"); pc.add(f"H{BD_FIRST}:H{BD_LAST}")
 E.conditional_formatting.add(f"N{BD_FIRST}:N{BD_LAST}", FormulaRule(formula=[f'AND(ISNUMBER(N{BD_FIRST}),N{BD_FIRST}>1)'], fill=fill("FFC7CE"), font=Font(color="9C0006")))
 E.freeze_panes = f"H{BD_FIRST}"
 E.auto_filter.ref = f"A5:T{BD_LAST}"
-dvt = DataValidation(type="list", formula1=f"{QRR}!$B${AV_HDR}:${L(1+len(TRADES))}${AV_HDR}", allow_blank=True)
+dvt = DataValidation(type="list", formula1=AVG_COLS, allow_blank=True)
 E.add_data_validation(dvt); dvt.add(f"S{BD_FIRST}:S{BD_LAST}")
 
 # =====================================================================
-# ROOM REGISTER (rooms per floor, numbering, floor averages per trade)
+# ROOM REGISTER (rooms per floor, common areas, averages per trade)
 # =====================================================================
 RRs = wb.create_sheet(RRN)
-title(RRs, "ROOM REGISTER  -  guest rooms per floor & floor-average progress by trade",
-      "Default: 10 guest rooms per floor on 1F-6F (rooms 101-110 ... 601-610 = 60 rooms), based on 60 WPC bathroom doors in item A-12 - CONFIRM ON SITE. "
-      "Change the number of rooms (max 20 per floor) or first room number here; the Room Tracker and the room ranges on the breakdown update automatically.", "K")
-for ci, (h, w) in enumerate([("Floor", 16), ("No. of Guest Rooms (input)", 12), ("First Room No. (input)", 12),
-                             ("Last Room No.", 12), ("Remarks", 30)], 1):
+title(RRs, "ROOM & COMMON AREA REGISTER  -  spaces tracked, and average progress by floor / space group / trade",
+      "Default: 10 guest rooms per floor on 1F-6F (101-110 ... 601-610 = 60 rooms), from the 60 WPC bathroom doors in item A-12 - CONFIRM ON SITE. "
+      "Common areas: GF lobby, GF corridor and one corridor per floor 1F-6F (7F corridor off). Change counts / include flags here; the tracker and breakdown update automatically.",
+      L(4 + len(TRADES)))
+for ci, (h, w) in enumerate([("Floor", 16), ("No. of Guest Rooms (input)", 12), ("First Room No. (input)", 14),
+                             ("Last Room No.", 30), ("Remarks", 12)], 1):
     c = RRs.cell(row=4, column=ci, value=h); c.font = f(True, 8, "FFFFFF"); c.fill = fill(HDR); c.alignment = CT; c.border = BD
     RRs.column_dimensions[L(ci)].width = w
 RRs.row_dimensions[4].height = 30
@@ -611,7 +641,7 @@ for i, fl in enumerate(RFLOORS):
     r = RR_FIRST + i
     RRs[f"A{r}"] = fl; RRs[f"B{r}"] = RCOUNT[fl]; RRs[f"C{r}"] = int(fl[0]) * 100 + 1
     RRs[f"D{r}"] = f'=IF(B{r}>0,C{r}+B{r}-1,"")'
-    RRs[f"E{r}"] = "Assumed - confirm" if RCOUNT[fl] else "No guest rooms assumed - enter count if any"
+    RRs[f"E{r}"] = "Assumed - confirm" if RCOUNT[fl] else "None assumed"
     for c in "ABCDE":
         RRs[f"{c}{r}"].border = BD; RRs[f"{c}{r}"].font = f()
     for c in "BC": RRs[f"{c}{r}"].fill = INPUT; RRs[f"{c}{r}"].font = f(c="0000FF")
@@ -621,71 +651,109 @@ RRs[f"A{RR_LAST+1}"].font = f(True); RRs[f"B{RR_LAST+1}"].font = f(True)
 cnt = DataValidation(type="whole", operator="between", formula1="0", formula2=str(SLOTS), allow_blank=False)
 cnt.error = f"0 to {SLOTS} rooms per floor (tracker has {SLOTS} slots per floor)"; RRs.add_data_validation(cnt)
 cnt.add(f"B{RR_FIRST}:B{RR_LAST}")
-RRs[f"A{AV_HDR-1}"] = "FLOOR-AVERAGE % COMPLETE BY TRADE (from Room Tracker; blank rooms count as 0%)"
+# common areas register
+RRs[f"A{CA_HDR-1}"] = "COMMON AREAS TRACKED (corridors, lobby)"; RRs[f"A{CA_HDR-1}"].font = f(True, 10)
+for ci, h in enumerate(["Space ID", "Floor", "Type", "Description", "Include (1 = yes)"], 1):
+    c = RRs.cell(row=CA_HDR, column=ci, value=h); c.font = f(True, 8, "FFFFFF"); c.fill = fill(HDR); c.alignment = CT; c.border = BD
+for i, (sid, fl, ty, desc, inc) in enumerate(COMMON):
+    r = CA_FIRST + i
+    for c, v in zip("ABCDE", (sid or None, fl or None, ty or None, desc, inc)):
+        RRs[f"{c}{r}"] = v; RRs[f"{c}{r}"].border = BD; RRs[f"{c}{r}"].fill = INPUT
+        RRs[f"{c}{r}"].font = f(c="0000FF" if sid else "000000")
+ty_dv = DataValidation(type="list", formula1='"Corridor,Lobby"', allow_blank=True); RRs.add_data_validation(ty_dv)
+ty_dv.add(f"C{CA_FIRST}:C{CA_LAST}")
+fl_dv = DataValidation(type="list", formula1='"' + ",".join(AFLOORS) + '"', allow_blank=True); RRs.add_data_validation(fl_dv)
+fl_dv.add(f"B{CA_FIRST}:B{CA_LAST}")
+inc_dv = DataValidation(type="list", formula1='"1,0"', allow_blank=False); RRs.add_data_validation(inc_dv)
+inc_dv.add(f"E{CA_FIRST}:E{CA_LAST}")
+# averages table: key | floor | group | trades... | all trades
+RRs[f"A{AV_HDR-1}"] = "AVERAGE % COMPLETE BY FLOOR / SPACE GROUP / TRADE  (blank = 0%; 'n/a' cells excluded).  Floor = rooms + corridor + lobby on that floor"
 RRs[f"A{AV_HDR-1}"].font = f(True, 10)
-RRs.cell(row=AV_HDR, column=1, value="Floor")
-for j, t in enumerate(TRADES):
-    RRs.cell(row=AV_HDR, column=2 + j, value=t)
-RRs.cell(row=AV_HDR, column=2 + len(TRADES), value="All Trades")
-for j in range(1, 3 + len(TRADES)):
-    c = RRs.cell(row=AV_HDR, column=j); c.font = f(True, 8, "FFFFFF"); c.fill = fill(HDR); c.alignment = CT; c.border = BD
-    if j > 5: RRs.column_dimensions[L(j)].width = 12
+for ci, h in enumerate(["Key", "Floor", "Group"] + TRADES + ["All Trades"], 1):
+    c = RRs.cell(row=AV_HDR, column=ci, value=h); c.font = f(True, 8, "FFFFFF"); c.fill = fill(HDR); c.alignment = CT; c.border = BD
+    if ci > 5: RRs.column_dimensions[L(ci)].width = 12
 RRs.row_dimensions[AV_HDR].height = 44
-for i, key in enumerate(AV_KEYS):
+for i, (fl, g) in enumerate(AV_KEYS):
     r = AV_FIRST + i
-    RRs[f"A{r}"] = key; RRs[f"A{r}"].font = f(True); RRs[f"A{r}"].border = BD
+    RRs[f"A{r}"] = f"{fl}|{g}"; RRs[f"B{r}"] = fl; RRs[f"C{r}"] = g
+    for c in "ABC": RRs[f"{c}{r}"].border = BD; RRs[f"{c}{r}"].font = f(s=8)
+    crit = [f'{rt("C")},1']
+    if fl != "Whole Building": crit.append(f'{rt("A")},"{fl}"')
+    if g != "Floor": crit.append(f'{rt("B")},"{GTYPE[g]}"')
+    cr = ",".join(crit)
     for j in range(len(TRADES)):
-        tc = L(4 + j)   # tracker trade columns start at D
-        if key == "Whole Building":
-            fm = f'=IF(COUNTIF({rt("B")},1)>0,SUMIFS({rt(tc)},{rt("B")},1)/COUNTIF({rt("B")},1),"")'
-        else:
-            fm = f'=IF(COUNTIFS({rt("A")},$A{r},{rt("B")},1)>0,SUMIFS({rt(tc)},{rt("A")},$A{r},{rt("B")},1)/COUNTIFS({rt("A")},$A{r},{rt("B")},1),"")'
-        c = RRs.cell(row=r, column=2 + j, value=fm); c.number_format = PCT; c.border = BD; c.fill = CALC; c.font = f()
-    c = RRs.cell(row=r, column=2 + len(TRADES))
-    c.value = f'=IF(COUNT(B{r}:{L(1+len(TRADES))}{r})>0,AVERAGE(B{r}:{L(1+len(TRADES))}{r}),"")'
-    c.number_format = PCT; c.border = BD; c.fill = CALC; c.font = f(True)
-RRs.conditional_formatting.add(f"B{AV_FIRST}:{L(2+len(TRADES))}{AV_LAST}",
-    FormulaRule(formula=[f'AND(ISNUMBER(B{AV_FIRST}),B{AV_FIRST}>=1)'], fill=fill("C6EFCE"), font=Font(color="006100")))
+        tc = L(TC0 + j)
+        den = f'COUNTIFS({cr},{rt(tc)},"<>n/a")'
+        fm = f'=IF({den}>0,SUMIFS({rt(tc)},{cr})/{den},"")'
+        c = RRs.cell(row=r, column=4 + j, value=fm); c.number_format = PCT; c.border = BD; c.fill = CALC; c.font = f(s=8)
+    c = RRs.cell(row=r, column=4 + len(TRADES))
+    c.value = f'=IF(COUNT(D{r}:{L(3+len(TRADES))}{r})>0,AVERAGE(D{r}:{L(3+len(TRADES))}{r}),"")'
+    c.number_format = PCT; c.border = BD; c.fill = CALC; c.font = f(True, 8)
+RRs.conditional_formatting.add(f"D{AV_FIRST}:{L(4+len(TRADES))}{AV_LAST}",
+    FormulaRule(formula=[f'AND(ISNUMBER(D{AV_FIRST}),D{AV_FIRST}>=1)'], fill=fill("C6EFCE"), font=Font(color="006100")))
+RRs.freeze_panes = "A5"
 setup(RRs)
 
 # =====================================================================
-# ROOM TRACKER (one row per room, cumulative % complete per trade)
+# ROOM TRACKER (one row per room / common area, cumulative % per trade)
 # =====================================================================
 RTs = wb.create_sheet(RTN)
-title(RTs, "ROOM PROGRESS TRACKER  -  cumulative % complete per room and trade (site inspection)",
-      "Enter the CUMULATIVE % complete to date for each room & trade (yellow). Rooms come from the Room Register; greyed rows are unused slots and are ignored. "
-      "Floor averages feed the green current % on the Floor-Room Breakdown (AC is owner's scope - tracked for information only).", "R")
-hT = [("Floor", 7), ("Active (1 = room exists)", 8), ("Room No.", 9)] + [(t, 11) for t in TRADES] +      [("Room Overall %", 10), ("Room Status", 14), ("Inspected by / Date", 16), ("Snags / Remarks", 30)]
+title(RTs, "ROOM & COMMON AREA PROGRESS TRACKER  -  cumulative % complete per space and trade (site inspection)",
+      "Enter the CUMULATIVE % complete to date per space & trade (yellow). Guest rooms first (by floor), then corridors and lobby at the bottom. "
+      "Grey rows = unused slots (ignored). 'n/a' = trade does not apply to that space (excluded from averages) - type 'n/a' to exclude, or a % to include. "
+      "Averages feed the green current % on the Floor-Room Breakdown (AC is owner's scope - information only).", L(TCL + 4))
+hT = [("Floor", 7), ("Type", 9), ("Active (1 = in use)", 7), ("Room No. / Space ID", 10)] + [(t, 10) for t in TRADES] + \
+     [("Overall % (applicable trades)", 10), ("Status", 13), ("Inspected by / Date", 15), ("Snags / Remarks", 28)]
 headers(RTs, 5, hT)
+OC, SC = L(TCL + 1), L(TCL + 2)
+FT, LT = L(TC0), L(TCL)
+def tracker_row(r, kind):
+    RTs[f"{OC}{r}"] = f'=IF(C{r}=1,SUM({FT}{r}:{LT}{r})/MAX(1,{len(TRADES)}-COUNTIF({FT}{r}:{LT}{r},"n/a")),"")'
+    RTs[f"{SC}{r}"] = (f'=IF(C{r}<>1,"",IF(COUNT({FT}{r}:{LT}{r})=0,"Not inspected",'
+                       f'IF({OC}{r}>=1,"Complete",IF({OC}{r}>0,"In progress","Not started"))))')
+    for c in range(1, TCL + 5):
+        cell = RTs.cell(row=r, column=c); cell.border = BD; cell.font = f()
+    for j, t in enumerate(TRADES):
+        cc = RTs.cell(row=r, column=TC0 + j); cc.number_format = PCT; cc.alignment = CT
+        if kind and t in NA.get(kind, ()):
+            cc.value = "n/a"; cc.font = f(c="808080", i=True)
+        else:
+            cc.fill = INPUT
+    for c in ("A", "B", "C", "D", OC, SC):
+        RTs[f"{c}{r}"].fill = CALC
+    RTs[f"{OC}{r}"].number_format = PCT
+    RTs[f"D{r}"].font = f(True); RTs[f"D{r}"].alignment = CT; RTs[f"C{r}"].alignment = CT
 r = RT_FIRST
 for fl in RFLOORS:
     for slot in range(1, SLOTS + 1):
-        RTs[f"A{r}"] = fl
-        RTs[f"B{r}"] = f'=IF({slot}<=INDEX({rr("B")},MATCH(A{r},{rr("A")},0)),1,0)'
-        RTs[f"C{r}"] = f'=IF(B{r}=1,INDEX({rr("C")},MATCH(A{r},{rr("A")},0))+{slot - 1},"")'
-        last_tc = L(3 + len(TRADES))
-        RTs[f"{L(4+len(TRADES))}{r}"] = f'=IF(B{r}=1,SUM(D{r}:{last_tc}{r})/{len(TRADES)},"")'
-        oc = L(4 + len(TRADES))
-        RTs[f"{L(5+len(TRADES))}{r}"] = (f'=IF(B{r}<>1,"",IF(COUNT(D{r}:{last_tc}{r})=0,"Not inspected",'
-                                         f'IF({oc}{r}>=1,"Complete",IF({oc}{r}>0,"In progress","Not started"))))')
-        for c in range(1, 8 + len(TRADES)):
-            cell = RTs.cell(row=r, column=c); cell.border = BD; cell.font = f()
-        for j in range(len(TRADES)):
-            cc = RTs.cell(row=r, column=4 + j); cc.fill = INPUT; cc.number_format = PCT
-        for c in ("A", "B", "C", oc, L(5 + len(TRADES))):
-            RTs[f"{c}{r}"].fill = CALC
-        RTs[f"{oc}{r}"].number_format = PCT
-        RTs[f"C{r}"].font = f(True); RTs[f"C{r}"].alignment = CT; RTs[f"B{r}"].alignment = CT
+        RTs[f"A{r}"] = fl; RTs[f"B{r}"] = "Room"
+        RTs[f"C{r}"] = f'=IF({slot}<=INDEX({rr("B")},MATCH(A{r},{rr("A")},0)),1,0)'
+        RTs[f"D{r}"] = f'=IF(C{r}=1,INDEX({rr("C")},MATCH(A{r},{rr("A")},0))+{slot - 1},"")'
+        tracker_row(r, "Room")
         r += 1
-lastcolT = L(7 + len(TRADES))
+for i, (sid, fl, ty, desc, inc) in enumerate(COMMON):
+    reg = CA_FIRST + i
+    RTs[f"A{r}"] = f'=IF({QRR}!B{reg}="","",{QRR}!B{reg})'
+    RTs[f"B{r}"] = f'=IF({QRR}!C{reg}="","",{QRR}!C{reg})'
+    RTs[f"C{r}"] = f'=IF(AND({QRR}!A{reg}<>"",N({QRR}!E{reg})=1),1,0)'
+    RTs[f"D{r}"] = f'=IF(C{r}=1,{QRR}!A{reg},"")'
+    tracker_row(r, ty if sid else None)
+    RTs[f"{L(TCL+4)}{r}"] = desc if sid else None
+    r += 1
+for c in range(1, TCL + 5):   # separator line above common areas
+    RTs.cell(row=RT_ROOM_LAST + 1, column=c).border = Border(left=thin, right=thin, bottom=thin, top=Side(style="thick", color="1F3864"))
+lastcolT = L(TCL + 4)
 RTs.conditional_formatting.add(f"A{RT_FIRST}:{lastcolT}{RT_LAST}",
-    FormulaRule(formula=[f"$B{RT_FIRST}=0"], fill=fill("BFBFBF"), font=Font(color="808080")))
-RTs.conditional_formatting.add(f"{L(5+len(TRADES))}{RT_FIRST}:{L(5+len(TRADES))}{RT_LAST}",
-    FormulaRule(formula=[f'{L(5+len(TRADES))}{RT_FIRST}="Complete"'], fill=fill("C6EFCE"), font=Font(color="006100")))
-pt = DataValidation(type="decimal", operator="between", formula1="0", formula2="1", allow_blank=True)
-pt.error = "Enter cumulative % complete between 0% and 100%"; RTs.add_data_validation(pt)
-pt.add(f"D{RT_FIRST}:{L(3+len(TRADES))}{RT_LAST}")
-RTs.freeze_panes = f"D{RT_FIRST}"
+    FormulaRule(formula=[f"$C{RT_FIRST}=0"], fill=fill("BFBFBF"), font=Font(color="808080")))
+RTs.conditional_formatting.add(f"{SC}{RT_FIRST}:{SC}{RT_LAST}",
+    FormulaRule(formula=[f'{SC}{RT_FIRST}="Complete"'], fill=fill("C6EFCE"), font=Font(color="006100")))
+RTs.conditional_formatting.add(f"{FT}{RT_FIRST}:{LT}{RT_LAST}",
+    FormulaRule(formula=[f'{FT}{RT_FIRST}="n/a"'], fill=fill("EDEDED"), font=Font(color="808080")))
+pt = DataValidation(type="custom", allow_blank=True,
+                    formula1=f'OR({FT}{RT_FIRST}="n/a",AND(ISNUMBER({FT}{RT_FIRST}),{FT}{RT_FIRST}>=0,{FT}{RT_FIRST}<=1))')
+pt.error = "Enter cumulative % complete (0%-100%) or n/a"; RTs.add_data_validation(pt)
+pt.add(f"{FT}{RT_FIRST}:{LT}{RT_LAST}")
+RTs.freeze_panes = f"{FT}{RT_FIRST}"
 RTs.auto_filter.ref = f"A5:{lastcolT}{RT_LAST}"
 setup(RTs)
 RRs.sheet_properties.tabColor = "00B050"; RTs.sheet_properties.tabColor = "00B050"
