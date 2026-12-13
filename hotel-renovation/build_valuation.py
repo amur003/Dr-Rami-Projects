@@ -464,7 +464,7 @@ flags = [
     "6. Programme: milestones C-1 (due 25/11) and C-2 (due 05/12) are past due at the valuation date - record % complete on site.",
     "7. EOT letter states no days - request a time-impact analysis before any extension is assessed (Part D).",
     "8. Site progress is entered per floor / area / room on the Floor-Room Breakdown sheet. Lines marked 'Whole Building' or 'Floor TBC' need re-allocating to floors once measured.",
-    "9. Guest rooms assumed 10 per floor on 1F-6F (101-110 ... 601-610) from the 60 WPC bathroom doors; corridors GF-6F, GF lobby, restaurant and main staircase are tracked too - confirm on the Room Register.",
+    "9. Guest rooms assumed 10 per floor on 1F-6F (101-110 ... 601-610) from the 60 WPC bathroom doors; corridors GF-6F, GF lobby, restaurant, kitchen, spa and main staircase are tracked too - confirm on the Room Register.",
 ]
 for i, t in enumerate(flags):
     rr = 33 + i
@@ -503,13 +503,15 @@ RFLOORS = ["1F", "2F", "3F", "4F", "5F", "6F", "7F"]
 AFLOORS = ["GF"] + RFLOORS                      # floors in the averages table
 RCOUNT = {"1F": 10, "2F": 10, "3F": 10, "4F": 10, "5F": 10, "6F": 10, "7F": 0}
 SLOTS = 20
-TRADES = ["Flooring (porcelain)", "False Ceiling", "Wiring", "Plumbing / Water Pipes", "Painting",
+TRADES = ["Flooring / Tiling (porcelain, ceramic)", "False Ceiling", "Wiring", "Plumbing / Water Pipes", "Painting",
           "Wall Cladding / Veneer", "Marble", "Bathroom (tiling & fittings)", "Doors (WPC / fire / entrance)",
           "AC (owner scope)", "Beds & FF&E", "Modem / ELV / CCTV"]
 NA = {"Room": {"Wall Cladding / Veneer", "Marble"},
       "Corridor": {"Marble", "Bathroom (tiling & fittings)", "Beds & FF&E"},
       "Lobby": {"Plumbing / Water Pipes", "Wall Cladding / Veneer", "Bathroom (tiling & fittings)"},
       "Restaurant": {"Plumbing / Water Pipes", "Wall Cladding / Veneer", "Bathroom (tiling & fittings)"},
+      "Kitchen": {"Wall Cladding / Veneer", "Marble", "Bathroom (tiling & fittings)", "Beds & FF&E"},
+      "Spa": {"Wall Cladding / Veneer"},
       "Stairs": {"False Ceiling", "Plumbing / Water Pipes", "Wall Cladding / Veneer", "Marble",
                  "Bathroom (tiling & fittings)", "AC (owner scope)", "Beds & FF&E"}}
 # common areas: (space id, floor, type, description, include)
@@ -518,13 +520,15 @@ COMMON = [("GF-LOB", "GF", "Lobby", "Entrance lobby & reception, corridor to lif
          [(f"{x}-COR", x, "Corridor", f"{x} guest corridor", 1) for x in ["1F", "2F", "3F", "4F", "5F", "6F"]] + \
          [("7F-COR", "7F", "Corridor", "7F corridor (include if in scope)", 0),
           ("RES", "TBC", "Restaurant", "Restaurant / breakfast room - floor not stated in contractor's documents", 1),
-          ("STR-01", "All floors", "Stairs", "Main staircase (71 m2 replacement, item B-10a)", 1)] + [("", "", "", "Spare - define", 0)] * 3
+          ("STR-01", "All floors", "Stairs", "Main staircase (71 m2 replacement, item B-10a)", 1),
+          ("KIT", "TBC", "Kitchen", "Kitchen - floor not stated (item A-4: ceramic floors & walls, new plumbing & electrical)", 1),
+          ("SPA", "TBC", "Spa", "Spa (former swimming pool, item A-15) - floor not stated", 1)] + [("", "", "", "Spare - define", 0)] * 3
 RR_FIRST, RR_LAST = 5, 5 + len(RFLOORS) - 1            # room register rows 5-11, total row 12
 CA_HDR = RR_LAST + 4                                    # common-area header row
 CA_FIRST = CA_HDR + 1
 CA_LAST = CA_FIRST + len(COMMON) - 1
-GROUPS = ["Rooms", "Corridor", "Lobby", "Restaurant", "Stairs", "Floor"]
-GTYPE = {"Rooms": "Room", "Corridor": "Corridor", "Lobby": "Lobby", "Restaurant": "Restaurant", "Stairs": "Stairs"}
+GROUPS = ["Rooms", "Corridor", "Lobby", "Restaurant", "Stairs", "Kitchen", "Spa", "Floor"]
+GTYPE = {"Rooms": "Room", "Corridor": "Corridor", "Lobby": "Lobby", "Restaurant": "Restaurant", "Stairs": "Stairs", "Kitchen": "Kitchen", "Spa": "Spa"}
 AV_HDR = CA_LAST + 4
 AV_FIRST = AV_HDR + 1
 AV_KEYS = [(fl, g) for fl in AFLOORS + ["Whole Building"] for g in GROUPS]
@@ -536,20 +540,21 @@ TC0 = 5                                                 # tracker: first trade c
 TCL = TC0 + len(TRADES) - 1                             # last trade column
 def rr(col): return f"{QRR}!${col}${RR_FIRST}:${col}${RR_LAST}"
 def rt(col): return f"{QRT}!${col}${RT_FIRST}:${col}${RT_LAST}"
-AVG_TBL = f"{QRR}!$D${AV_FIRST}:${L(3+len(TRADES))}${AV_LAST}"
+AVG_TBL = f"{QRR}!$D${AV_FIRST}:${L(4+len(TRADES))}${AV_LAST}"
 AVG_ROWS = f"{QRR}!$A${AV_FIRST}:$A${AV_LAST}"
-AVG_COLS = f"{QRR}!$D${AV_HDR}:${L(3+len(TRADES))}${AV_HDR}"
+AVG_COLS = f"{QRR}!$D${AV_HDR}:${L(4+len(TRADES))}${AV_HDR}"
 # which breakdown lines take progress from the tracker
-LINK = {"A-3": "Flooring (porcelain)", "A-5": "Wiring", "A-6": "Flooring (porcelain)", "A-7": "False Ceiling",
+LINK = {"A-3": "Flooring / Tiling (porcelain, ceramic)", "A-5": "Wiring", "A-6": "Flooring / Tiling (porcelain, ceramic)", "A-7": "False Ceiling",
         "A-14": "Plumbing / Water Pipes", "A-8": "Painting", "A-9": "Bathroom (tiling & fittings)",
         "A-12": "Doors (WPC / fire / entrance)", "A-17": "Marble", "B-1": "Wall Cladding / Veneer",
-        "B-9b": "Modem / ELV / CCTV", "A-16": "Marble", "B-10a": "Flooring (porcelain)"}
+        "B-9b": "Modem / ELV / CCTV", "A-16": "Marble", "B-10a": "Flooring / Tiling (porcelain, ceramic)",
+        "A-4": "Flooring / Tiling (porcelain, ceramic)", "A-15": "All Trades"}
 ROOM_AREAS = ("Guest Rooms", "Guest Bathrooms", WF)
 LINKFILL = fill("E2EFDA")
 def grp_formula(r):
     return (f'IF(OR(F{r}="Guest Rooms",F{r}="Guest Bathrooms"),"Rooms",IF(F{r}="Corridor","Corridor",'
             f'IF(F{r}="Lobby & Reception","Lobby",IF(F{r}="Restaurant","Restaurant",IF(F{r}="Stairs & Lifts","Stairs",'
-            f'IF(F{r}="{WF}","Floor",""))))))')
+            f'IF(F{r}="Kitchen","Kitchen",IF(F{r}="Spa / Gym / Cafeteria","Spa",IF(F{r}="{WF}","Floor",""))))))))')
 E = wb.create_sheet(BDN)
 title(E, "FLOOR & ROOM BREAKDOWN  -  site progress entered per item / floor / area / room  (rolls up to Parts A & B)",
       "Each contract item is allocated to floors and areas (col H, must total 100% per item - checked on sheets A and B). Enter the site-verified CURRENT % per line in col L. "
@@ -585,11 +590,11 @@ for i in range(len(BD_ROWS) + BD_SPARE):
     E[f"N{r}"] = f'=IF(I{r}>0,K{r}+N(L{r}),"")'
     E[f"O{r}"] = f"=J{r}+M{r}"
     E[f"P{r}"] = f'=IF(I{r}>0,I{r}-O{r},"")'
-    E[f"T{r}"] = (f'=IF(S{r}="","",IFERROR(INDEX({AVG_TBL},MATCH(IF(OR(F{r}="Restaurant",F{r}="Stairs & Lifts"),"Whole Building",E{r})&"|"&{grp_formula(r)},{AVG_ROWS},0),MATCH(S{r},{AVG_COLS},0)),""))')
+    E[f"T{r}"] = (f'=IF(S{r}="","",IFERROR(INDEX({AVG_TBL},MATCH(IF(OR(F{r}="Restaurant",F{r}="Stairs & Lifts",F{r}="Kitchen",F{r}="Spa / Gym / Cafeteria"),"Whole Building",E{r})&"|"&{grp_formula(r)},{AVG_ROWS},0),MATCH(S{r},{AVG_COLS},0)),""))')
     linked = False
     if i < len(BD_ROWS):
         if ref in LINK and ((fl in AFLOORS or fl == "Whole Building") and ar_ in ROOM_AREAS + ("Corridor", "Lobby & Reception", "Whole Building")
-                            or ar_ in ("Restaurant", "Stairs & Lifts")):
+                            or ar_ in ("Restaurant", "Stairs & Lifts", "Kitchen", "Spa / Gym / Cafeteria")):
             E[f"S{r}"] = LINK[ref]; linked = True
             E[f"L{r}"] = f'=IF(ISNUMBER(T{r}),MAX(0,T{r}-N(K{r})),0)'
         if fl in RFLOORS and ar_ in ROOM_AREAS:
@@ -606,6 +611,10 @@ for i in range(len(BD_ROWS) + BD_SPARE):
             E[f"G{r}"] = "RES"
         elif ar_ == "Stairs & Lifts":
             E[f"G{r}"] = "STR-01"
+        elif ar_ == "Kitchen":
+            E[f"G{r}"] = "KIT"
+        elif ar_ == "Spa / Gym / Cafeteria":
+            E[f"G{r}"] = "SPA"
         elif fl == "Whole Building" and ar_ in ("Guest Rooms", "Guest Bathrooms"):
             E[f"G{r}"] = f'="All "&{QRR}!$B${RR_LAST+1}&" rooms"'
     for c in range(1, 21):
@@ -641,7 +650,7 @@ E.add_data_validation(dvt); dvt.add(f"S{BD_FIRST}:S{BD_LAST}")
 RRs = wb.create_sheet(RRN)
 title(RRs, "ROOM & COMMON AREA REGISTER  -  spaces tracked, and average progress by floor / space group / trade",
       "Default: 10 guest rooms per floor on 1F-6F (101-110 ... 601-610 = 60 rooms), from the 60 WPC bathroom doors in item A-12 - CONFIRM ON SITE. "
-      "Common areas: GF lobby, GF corridor, one corridor per floor 1F-6F (7F corridor off), restaurant (floor TBC) and main staircase. Change counts / include flags here; the tracker and breakdown update automatically.",
+      "Common areas: GF lobby, GF corridor, one corridor per floor 1F-6F (7F corridor off), restaurant, kitchen and spa (floors TBC) and main staircase. Change counts / include flags here; the tracker and breakdown update automatically.",
       L(4 + len(TRADES)))
 for ci, (h, w) in enumerate([("Floor", 16), ("No. of Guest Rooms (input)", 12), ("First Room No. (input)", 14),
                              ("Last Room No.", 30), ("Remarks", 12)], 1):
@@ -663,7 +672,7 @@ cnt = DataValidation(type="whole", operator="between", formula1="0", formula2=st
 cnt.error = f"0 to {SLOTS} rooms per floor (tracker has {SLOTS} slots per floor)"; RRs.add_data_validation(cnt)
 cnt.add(f"B{RR_FIRST}:B{RR_LAST}")
 # common areas register
-RRs[f"A{CA_HDR-1}"] = "COMMON AREAS TRACKED (corridors, lobby, restaurant, stairs)"; RRs[f"A{CA_HDR-1}"].font = f(True, 10)
+RRs[f"A{CA_HDR-1}"] = "COMMON AREAS TRACKED (corridors, lobby, restaurant, stairs, kitchen, spa)"; RRs[f"A{CA_HDR-1}"].font = f(True, 10)
 for ci, h in enumerate(["Space ID", "Floor", "Type", "Description", "Include (1 = yes)"], 1):
     c = RRs.cell(row=CA_HDR, column=ci, value=h); c.font = f(True, 8, "FFFFFF"); c.fill = fill(HDR); c.alignment = CT; c.border = BD
 for i, (sid, fl, ty, desc, inc) in enumerate(COMMON):
@@ -671,7 +680,7 @@ for i, (sid, fl, ty, desc, inc) in enumerate(COMMON):
     for c, v in zip("ABCDE", (sid or None, fl or None, ty or None, desc, inc)):
         RRs[f"{c}{r}"] = v; RRs[f"{c}{r}"].border = BD; RRs[f"{c}{r}"].fill = INPUT
         RRs[f"{c}{r}"].font = f(c="0000FF" if sid else "000000")
-ty_dv = DataValidation(type="list", formula1='"Corridor,Lobby,Restaurant,Stairs"', allow_blank=True); RRs.add_data_validation(ty_dv)
+ty_dv = DataValidation(type="list", formula1='"Corridor,Lobby,Restaurant,Stairs,Kitchen,Spa"', allow_blank=True); RRs.add_data_validation(ty_dv)
 ty_dv.add(f"C{CA_FIRST}:C{CA_LAST}")
 fl_dv = DataValidation(type="list", formula1='"' + ",".join(AFLOORS + ["All floors", "TBC"]) + '"', allow_blank=True); RRs.add_data_validation(fl_dv)
 fl_dv.add(f"B{CA_FIRST}:B{CA_LAST}")
