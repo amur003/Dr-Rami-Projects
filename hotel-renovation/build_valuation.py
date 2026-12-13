@@ -53,7 +53,7 @@ CATS = ["C01 Preliminaries, Demolition & Removal", "C02 Facade & External Claddi
         "C14 Owner Alterations / Relocations"]
 FLOORS = ["GF", "1F", "2F", "3F", "4F", "5F", "6F", "7F", "Above 7F / Roof", "Whole Building", "Floor TBC"]
 AREAS = ["Guest Rooms", "Guest Bathrooms", "Corridor", "Whole Floor (rooms + corridor)", "Lobby & Reception",
-         "Restaurant", "Kitchen", "Spa / Gym / Cafeteria", "Stairs & Lifts", "Facade / External", "BOH / Plant",
+         "Restaurant", "Kitchen", "Spa", "Gym", "Cafeteria", "Stairs & Lifts", "Facade / External", "BOH / Plant",
          "Whole Building"]
 WF = "Whole Floor (rooms + corridor)"
 F16 = ["1F", "2F", "3F", "4F", "5F", "6F"]; G6 = ["GF"] + F16
@@ -75,7 +75,7 @@ ALLOC = {
     "A-12": (5, [("Whole Building", "Guest Bathrooms", 1)], "60 WPC doors - split by floor once locations known"),
     "A-13": (10, [("Floor TBC", "Guest Rooms", 1)], "Beds for 'three floors' - floors not named"),
     "A-14": (7, split(F16, WF), "Stated 1st-6th floor; equal split"),
-    "A-15": (13, [("Floor TBC", "Spa / Gym / Cafeteria", 1)], "Pool -> room -> spa"),
+    "A-15": (13, [("Floor TBC", "Spa", 1)], "Pool -> room -> spa"),
     "A-16": (2, [("Floor TBC", "Restaurant", 1)], "Floor not stated"),
     "A-17": (2, [("GF", "Lobby & Reception", 1)], "Entrance & corridor to lifts - assumed GF"),
     "A-18": (8, WB, "Floors not stated"),
@@ -464,7 +464,7 @@ flags = [
     "6. Programme: milestones C-1 (due 25/11) and C-2 (due 05/12) are past due at the valuation date - record % complete on site.",
     "7. EOT letter states no days - request a time-impact analysis before any extension is assessed (Part D).",
     "8. Site progress is entered per floor / area / room on the Floor-Room Breakdown sheet. Lines marked 'Whole Building' or 'Floor TBC' need re-allocating to floors once measured.",
-    "9. Guest rooms assumed 10 per floor on 1F-6F (101-110 ... 601-610) from the 60 WPC bathroom doors; corridors GF-6F, GF lobby, restaurant, kitchen, spa and main staircase are tracked too - confirm on the Room Register.",
+    "9. Guest rooms assumed 10 per floor on 1F-6F (101-110 ... 601-610) from the 60 WPC bathroom doors; corridors GF-6F, GF lobby, restaurant, kitchen, spa, gym, cafeteria and main staircase are tracked too - confirm on the Room Register.",
 ]
 for i, t in enumerate(flags):
     rr = 33 + i
@@ -512,6 +512,8 @@ NA = {"Room": {"Wall Cladding / Veneer", "Marble"},
       "Restaurant": {"Plumbing / Water Pipes", "Wall Cladding / Veneer", "Bathroom (tiling & fittings)"},
       "Kitchen": {"Wall Cladding / Veneer", "Marble", "Bathroom (tiling & fittings)", "Beds & FF&E"},
       "Spa": {"Wall Cladding / Veneer"},
+      "Gym": {"Wall Cladding / Veneer", "Marble"},
+      "Cafeteria": {"Wall Cladding / Veneer", "Bathroom (tiling & fittings)"},
       "Stairs": {"False Ceiling", "Plumbing / Water Pipes", "Wall Cladding / Veneer", "Marble",
                  "Bathroom (tiling & fittings)", "AC (owner scope)", "Beds & FF&E"}}
 # common areas: (space id, floor, type, description, include)
@@ -522,13 +524,15 @@ COMMON = [("GF-LOB", "GF", "Lobby", "Entrance lobby & reception, corridor to lif
           ("RES", "TBC", "Restaurant", "Restaurant / breakfast room - floor not stated in contractor's documents", 1),
           ("STR-01", "All floors", "Stairs", "Main staircase (71 m2 replacement, item B-10a)", 1),
           ("KIT", "TBC", "Kitchen", "Kitchen - floor not stated (item A-4: ceramic floors & walls, new plumbing & electrical)", 1),
-          ("SPA", "TBC", "Spa", "Spa (former swimming pool, item A-15) - floor not stated", 1)] + [("", "", "", "Spare - define", 0)] * 3
+          ("SPA", "TBC", "Spa", "Spa (former swimming pool, item A-15) - floor not stated", 1),
+          ("GYM", "TBC", "Gym", "Gym - relocated by owner (EOT event D-4); floor not stated; no priced item yet", 1),
+          ("CAF", "TBC", "Cafeteria", "Cafeteria - relocated by owner (EOT event D-4); floor not stated; no priced item yet", 1)] + [("", "", "", "Spare - define", 0)] * 3
 RR_FIRST, RR_LAST = 5, 5 + len(RFLOORS) - 1            # room register rows 5-11, total row 12
 CA_HDR = RR_LAST + 4                                    # common-area header row
 CA_FIRST = CA_HDR + 1
 CA_LAST = CA_FIRST + len(COMMON) - 1
-GROUPS = ["Rooms", "Corridor", "Lobby", "Restaurant", "Stairs", "Kitchen", "Spa", "Floor"]
-GTYPE = {"Rooms": "Room", "Corridor": "Corridor", "Lobby": "Lobby", "Restaurant": "Restaurant", "Stairs": "Stairs", "Kitchen": "Kitchen", "Spa": "Spa"}
+GROUPS = ["Rooms", "Corridor", "Lobby", "Restaurant", "Stairs", "Kitchen", "Spa", "Gym", "Cafeteria", "Floor"]
+GTYPE = {"Rooms": "Room", "Corridor": "Corridor", "Lobby": "Lobby", "Restaurant": "Restaurant", "Stairs": "Stairs", "Kitchen": "Kitchen", "Spa": "Spa", "Gym": "Gym", "Cafeteria": "Cafeteria"}
 AV_HDR = CA_LAST + 4
 AV_FIRST = AV_HDR + 1
 AV_KEYS = [(fl, g) for fl in AFLOORS + ["Whole Building"] for g in GROUPS]
@@ -554,7 +558,8 @@ LINKFILL = fill("E2EFDA")
 def grp_formula(r):
     return (f'IF(OR(F{r}="Guest Rooms",F{r}="Guest Bathrooms"),"Rooms",IF(F{r}="Corridor","Corridor",'
             f'IF(F{r}="Lobby & Reception","Lobby",IF(F{r}="Restaurant","Restaurant",IF(F{r}="Stairs & Lifts","Stairs",'
-            f'IF(F{r}="Kitchen","Kitchen",IF(F{r}="Spa / Gym / Cafeteria","Spa",IF(F{r}="{WF}","Floor",""))))))))')
+            f'IF(F{r}="Kitchen","Kitchen",IF(F{r}="Spa","Spa",IF(F{r}="Gym","Gym",IF(F{r}="Cafeteria","Cafeteria",'
+            f'IF(F{r}="{WF}","Floor",""))))))))))')
 E = wb.create_sheet(BDN)
 title(E, "FLOOR & ROOM BREAKDOWN  -  site progress entered per item / floor / area / room  (rolls up to Parts A & B)",
       "Each contract item is allocated to floors and areas (col H, must total 100% per item - checked on sheets A and B). Enter the site-verified CURRENT % per line in col L. "
@@ -590,11 +595,11 @@ for i in range(len(BD_ROWS) + BD_SPARE):
     E[f"N{r}"] = f'=IF(I{r}>0,K{r}+N(L{r}),"")'
     E[f"O{r}"] = f"=J{r}+M{r}"
     E[f"P{r}"] = f'=IF(I{r}>0,I{r}-O{r},"")'
-    E[f"T{r}"] = (f'=IF(S{r}="","",IFERROR(INDEX({AVG_TBL},MATCH(IF(OR(F{r}="Restaurant",F{r}="Stairs & Lifts",F{r}="Kitchen",F{r}="Spa / Gym / Cafeteria"),"Whole Building",E{r})&"|"&{grp_formula(r)},{AVG_ROWS},0),MATCH(S{r},{AVG_COLS},0)),""))')
+    E[f"T{r}"] = (f'=IF(S{r}="","",IFERROR(INDEX({AVG_TBL},MATCH(IF(OR(F{r}="Restaurant",F{r}="Stairs & Lifts",F{r}="Kitchen",F{r}="Spa",F{r}="Gym",F{r}="Cafeteria"),"Whole Building",E{r})&"|"&{grp_formula(r)},{AVG_ROWS},0),MATCH(S{r},{AVG_COLS},0)),""))')
     linked = False
     if i < len(BD_ROWS):
         if ref in LINK and ((fl in AFLOORS or fl == "Whole Building") and ar_ in ROOM_AREAS + ("Corridor", "Lobby & Reception", "Whole Building")
-                            or ar_ in ("Restaurant", "Stairs & Lifts", "Kitchen", "Spa / Gym / Cafeteria")):
+                            or ar_ in ("Restaurant", "Stairs & Lifts", "Kitchen", "Spa", "Gym", "Cafeteria")):
             E[f"S{r}"] = LINK[ref]; linked = True
             E[f"L{r}"] = f'=IF(ISNUMBER(T{r}),MAX(0,T{r}-N(K{r})),0)'
         if fl in RFLOORS and ar_ in ROOM_AREAS:
@@ -613,8 +618,12 @@ for i in range(len(BD_ROWS) + BD_SPARE):
             E[f"G{r}"] = "STR-01"
         elif ar_ == "Kitchen":
             E[f"G{r}"] = "KIT"
-        elif ar_ == "Spa / Gym / Cafeteria":
+        elif ar_ == "Spa":
             E[f"G{r}"] = "SPA"
+        elif ar_ == "Gym":
+            E[f"G{r}"] = "GYM"
+        elif ar_ == "Cafeteria":
+            E[f"G{r}"] = "CAF"
         elif fl == "Whole Building" and ar_ in ("Guest Rooms", "Guest Bathrooms"):
             E[f"G{r}"] = f'="All "&{QRR}!$B${RR_LAST+1}&" rooms"'
     for c in range(1, 21):
@@ -650,7 +659,7 @@ E.add_data_validation(dvt); dvt.add(f"S{BD_FIRST}:S{BD_LAST}")
 RRs = wb.create_sheet(RRN)
 title(RRs, "ROOM & COMMON AREA REGISTER  -  spaces tracked, and average progress by floor / space group / trade",
       "Default: 10 guest rooms per floor on 1F-6F (101-110 ... 601-610 = 60 rooms), from the 60 WPC bathroom doors in item A-12 - CONFIRM ON SITE. "
-      "Common areas: GF lobby, GF corridor, one corridor per floor 1F-6F (7F corridor off), restaurant, kitchen and spa (floors TBC) and main staircase. Change counts / include flags here; the tracker and breakdown update automatically.",
+      "Common areas: GF lobby, GF corridor, one corridor per floor 1F-6F (7F corridor off), restaurant, kitchen, spa, gym and cafeteria (floors TBC) and main staircase. Change counts / include flags here; the tracker and breakdown update automatically.",
       L(4 + len(TRADES)))
 for ci, (h, w) in enumerate([("Floor", 16), ("No. of Guest Rooms (input)", 12), ("First Room No. (input)", 14),
                              ("Last Room No.", 30), ("Remarks", 12)], 1):
@@ -672,7 +681,7 @@ cnt = DataValidation(type="whole", operator="between", formula1="0", formula2=st
 cnt.error = f"0 to {SLOTS} rooms per floor (tracker has {SLOTS} slots per floor)"; RRs.add_data_validation(cnt)
 cnt.add(f"B{RR_FIRST}:B{RR_LAST}")
 # common areas register
-RRs[f"A{CA_HDR-1}"] = "COMMON AREAS TRACKED (corridors, lobby, restaurant, stairs, kitchen, spa)"; RRs[f"A{CA_HDR-1}"].font = f(True, 10)
+RRs[f"A{CA_HDR-1}"] = "COMMON AREAS TRACKED (corridors, lobby, restaurant, stairs, kitchen, spa, gym, cafeteria)"; RRs[f"A{CA_HDR-1}"].font = f(True, 10)
 for ci, h in enumerate(["Space ID", "Floor", "Type", "Description", "Include (1 = yes)"], 1):
     c = RRs.cell(row=CA_HDR, column=ci, value=h); c.font = f(True, 8, "FFFFFF"); c.fill = fill(HDR); c.alignment = CT; c.border = BD
 for i, (sid, fl, ty, desc, inc) in enumerate(COMMON):
@@ -680,7 +689,7 @@ for i, (sid, fl, ty, desc, inc) in enumerate(COMMON):
     for c, v in zip("ABCDE", (sid or None, fl or None, ty or None, desc, inc)):
         RRs[f"{c}{r}"] = v; RRs[f"{c}{r}"].border = BD; RRs[f"{c}{r}"].fill = INPUT
         RRs[f"{c}{r}"].font = f(c="0000FF" if sid else "000000")
-ty_dv = DataValidation(type="list", formula1='"Corridor,Lobby,Restaurant,Stairs,Kitchen,Spa"', allow_blank=True); RRs.add_data_validation(ty_dv)
+ty_dv = DataValidation(type="list", formula1='"Corridor,Lobby,Restaurant,Stairs,Kitchen,Spa,Gym,Cafeteria"', allow_blank=True); RRs.add_data_validation(ty_dv)
 ty_dv.add(f"C{CA_FIRST}:C{CA_LAST}")
 fl_dv = DataValidation(type="list", formula1='"' + ",".join(AFLOORS + ["All floors", "TBC"]) + '"', allow_blank=True); RRs.add_data_validation(fl_dv)
 fl_dv.add(f"B{CA_FIRST}:B{CA_LAST}")
