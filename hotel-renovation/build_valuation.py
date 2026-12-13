@@ -44,19 +44,73 @@ def setup(ws, orient="landscape"):
 
 VD = "Summary!$C$8"   # valuation date cell
 
+BDN = "Floor-Room Breakdown"; QBD = f"'{BDN}'"
+CATS = ["C01 Preliminaries, Demolition & Removal", "C02 Facade & External Cladding",
+        "C03 Floor Finishes (porcelain, ceramic, marble)", "C04 Wall Finishes, Interior Cladding & Painting",
+        "C05 False Ceilings", "C06 Doors & Windows", "C07 Stairs", "C08 Mechanical - AC & Plumbing",
+        "C09 Electrical & ELV (wiring, cameras, internet)", "C10 Fire & Civil Defence",
+        "C11 FF&E & Bathroom Materials", "C12 Mock-up Rooms", "C13 Fees & Reimbursables",
+        "C14 Owner Alterations / Relocations"]
+FLOORS = ["GF", "1F", "2F", "3F", "4F", "5F", "6F", "7F", "Above 7F / Roof", "Whole Building", "Floor TBC"]
+AREAS = ["Guest Rooms", "Guest Bathrooms", "Corridor", "Whole Floor (rooms + corridor)", "Lobby & Reception",
+         "Restaurant", "Kitchen", "Spa / Gym / Cafeteria", "Stairs & Lifts", "Facade / External", "BOH / Plant",
+         "Whole Building"]
+WF = "Whole Floor (rooms + corridor)"
+F16 = ["1F", "2F", "3F", "4F", "5F", "6F"]; G6 = ["GF"] + F16
+def split(fl, area): return [(x, area, 1 / len(fl)) for x in fl]
+WB = [("Whole Building", "Whole Building", 1)]
+# ref: (category index, [(floor, area, weight)], basis of split)
+ALLOC = {
+    "A-1": (1, [("Whole Building", "Facade / External", 1)], "Floors not stated"),
+    "A-2": (0, WB, "Floors not stated"),
+    "A-3": (2, split(F16, WF), "Stated 1st-6th floor; equal split"),
+    "A-4": (2, [("Floor TBC", "Kitchen", 1)], "Includes plumbing & electrical - split to C08/C09 if priced separately"),
+    "A-5": (8, split(G6, WF), "Stated all rooms, corridors & GF; equal split GF-6F"),
+    "A-6": (2, [("GF", WF, 1)], "Stated ground floor"),
+    "A-7": (4, split(G6, WF), "Stated GF-6F; equal split"),
+    "A-8": (3, WB, "Floors not stated"),
+    "A-9": (10, [("Whole Building", "Guest Bathrooms", 1)], "Floors not stated"),
+    "A-10": (11, [("Floor TBC", "Guest Rooms", 1)], "4 mock-up rooms - enter floor & room nos."),
+    "A-11": (5, WB, "40 fire doors - split by floor once locations known"),
+    "A-12": (5, [("Whole Building", "Guest Bathrooms", 1)], "60 WPC doors - split by floor once locations known"),
+    "A-13": (10, [("Floor TBC", "Guest Rooms", 1)], "Beds for 'three floors' - floors not named"),
+    "A-14": (7, split(F16, WF), "Stated 1st-6th floor; equal split"),
+    "A-15": (13, [("Floor TBC", "Spa / Gym / Cafeteria", 1)], "Pool -> room -> spa"),
+    "A-16": (2, [("Floor TBC", "Restaurant", 1)], "Floor not stated"),
+    "A-17": (2, [("GF", "Lobby & Reception", 1)], "Entrance & corridor to lifts - assumed GF"),
+    "A-18": (8, WB, "Floors not stated"),
+    "B-1": (3, split(F16, "Corridor"), "Stated 6 floors - assumed 1F-6F; equal split (1,590 per floor)"),
+    "B-2": (9, WB, "Floors not stated"),
+    "B-3": (8, WB, "Floors not stated"),
+    "B-4": (7, [("7F", WF, 1)], "Stated 7th floor"),
+    "B-5": (12, WB, "Fees - not floor related"),
+    "B-6": (1, [("Above 7F / Roof", "Facade / External", 1)], "Stated floor above 7th"),
+    "B-7": (5, [("Whole Building", "Facade / External", 1)], "Floors not stated"),
+    "B-8": (2, WB, "Contractor-borne - nil to owner"),
+    "B-9a": (8, WB, "Contractor-borne - nil to owner"),
+    "B-9b": (8, [("Whole Building", "Guest Rooms", 1)], "Modems for all rooms"),
+    "B-10a": (6, [("Whole Building", "Stairs & Lifts", 1)], "Main staircase 71 m2"),
+    "B-10b": (5, [("GF", "Lobby & Reception", 1)], "External door - assumed GF entrance"),
+}
+BD_ROWS = [(ref, CATS[ci], fl, ar, w, basis) for ref, (ci, lines, basis) in ALLOC.items() for (fl, ar, w) in lines]
+BD_FIRST = 6
+BD_SPARE = 60
+BD_LAST = BD_FIRST + len(BD_ROWS) + BD_SPARE - 1
+def bd(col): return f"{QBD}!${col}${BD_FIRST}:${col}${BD_LAST}"
+
 # =====================================================================
 # PART A - Works executed GF-6F (contractor statement 06/12/2026)
 # =====================================================================
 A = wb.active; A.title = "A-Works Executed"
 title(A, "PART A  -  WORKS EXECUTED, GROUND TO 6TH FLOOR  (itemised: previous / current / cumulative)",
       "Source: contractor's statement 'بيان المبالغ المدفوعة للأعمال المنفذة - الطابق الأرضي الى الطابق السادس' dated 06/12/2026 (file 20261210181959.pdf), total 118,000 RO. "
-      "The statement gives AMOUNTS ONLY - no contract / BOQ value per item. Enter the contract value (col D) and the site-verified current % (col G); the % columns then calculate. "
-      "Yellow = consultant input.  Grey = formula.", "M")
+      "The statement gives AMOUNTS ONLY - no contract / BOQ value per item. Enter the contract value (col D) here. Site progress (current %) is entered per FLOOR / AREA on the 'Floor-Room Breakdown' sheet and rolls up into col G. "
+      "Yellow = consultant input.  Grey = formula.", "O")
 hA = [("No.", 5), ("Description (Arabic, as submitted)", 34), ("Description (English)", 34),
       ("Contract / BOQ Value (RO)", 13), ("Previous - Paid to Date per Contractor (RO)", 14), ("Previous %", 9),
-      ("Current % (this period, site-verified)", 11), ("Current Amount (RO)", 13), ("Cumulative % to Date", 10),
+      ("Current % (weighted, from Floor-Room Breakdown)", 11), ("Current Amount (RO)", 13), ("Cumulative % to Date", 10),
       ("Cumulative Amount to Date (RO)", 14), ("Balance to Complete (RO)", 13),
-      ("Notes from submission / QS flags", 36), ("Consultant Comments", 26)]
+      ("Notes from submission / QS flags", 36), ("Consultant Comments", 26), ("Category", 26), ("Floor/Area Allocation Check (must be 100%)", 11)]
 headers(A, 4, hA)
 itemsA = [
     ("تغليف الواجهات", "Facade cladding", 31000, 24000, "Contractor note: paid 24,000 out of total 31,000 per the previous contractor. Contract value 31,000 taken from that note. Check against variation B-6 (additional cladding above 7th floor)."),
@@ -85,18 +139,22 @@ for i, (ar, en, val, prev, note) in enumerate(itemsA):
     for c, v in vals.items():
         A.cell(row=r, column=c, value=v)
     A[f"F{r}"] = f'=IF(D{r}>0,E{r}/D{r},"")'
+    A[f"G{r}"] = f'=IF(D{r}>0,SUMIFS({bd("M")},{bd("B")},A{r})/D{r},"")'
+    A[f"N{r}"] = CATS[ALLOC[f"A-{i+1}"][0]]
+    A[f"O{r}"] = f'=SUMIFS({bd("H")},{bd("B")},A{r})'
     A[f"H{r}"] = f'=IF(D{r}>0,N(G{r})*D{r},0)'
     A[f"I{r}"] = f'=IF(D{r}>0,F{r}+N(G{r}),"")'
     A[f"J{r}"] = f"=E{r}+H{r}"
     A[f"K{r}"] = f'=IF(D{r}>0,D{r}-J{r},"")'
-    for c in range(1, 14):
+    for c in range(1, 16):
         cell = A.cell(row=r, column=c); cell.border = BD; cell.font = f(); cell.alignment = WR
+    A[f"O{r}"].number_format = PCT; A[f"O{r}"].fill = CALC
     A[f"B{r}"].alignment = AR
     A[f"A{r}"].alignment = CT
     for c in "DEHJK": A[f"{c}{r}"].number_format = RO
     for c in "FGI": A[f"{c}{r}"].number_format = PCT
-    for c in "DGM": A[f"{c}{r}"].fill = INPUT
-    for c in "FHIJK": A[f"{c}{r}"].fill = CALC
+    for c in "DM": A[f"{c}{r}"].fill = INPUT
+    for c in "FGHIJK": A[f"{c}{r}"].fill = CALC
     A[f"E{r}"].font = f(c="0000FF")
     if val: A[f"D{r}"].font = f(c="0000FF")
     A.row_dimensions[r].height = 30
@@ -119,9 +177,10 @@ A[f"L{tA+1}"] = "Values-entered check: items with no contract value"
 A[f"L{tA+1}"].font = f(i=True, s=8)
 A[f"M{tA+1}"] = f'=COUNTBLANK(D{r0}:D{lastA})&" of {len(itemsA)} items still need a contract value"'
 A[f"M{tA+1}"].font = f(i=True, s=8, c="C00000")
+A.conditional_formatting.add(f"O{r0}:O{lastA}", FormulaRule(formula=[f'ROUND(O{r0},4)<>1'], fill=fill("FFC7CE"), font=Font(color="9C0006")))
 A.conditional_formatting.add(f"I{r0}:I{lastA}", FormulaRule(formula=[f'AND(ISNUMBER(I{r0}),I{r0}>1)'], fill=fill("FFC7CE"), font=Font(color="9C0006")))
 dvp = DataValidation(type="decimal", operator="between", formula1="0", formula2="1", allow_blank=True)
-dvp.error = "Enter a percentage between 0% and 100%"; A.add_data_validation(dvp); dvp.add(f"G{r0}:G{lastA}")
+dvp.error = "Enter a percentage between 0% and 100%"; A.add_data_validation(dvp); pass
 A.freeze_panes = "D5"; setup(A)
 
 # =====================================================================
@@ -131,14 +190,14 @@ B = wb.create_sheet("B-Variations")
 title(B, "PART B  -  VARIATIONS & PRICE CHANGES  (itemised: previous / current / cumulative)",
       "Source: 'بيان الأعمال الإضافية والتغييرات السعرية - فندق مسقط سيتي' dated 21/11/2026, addressed to Mr Ali bin Sulaiman Al Shibli (file 20261210182019.pdf). "
       "Contractor's request this period = 27,820 RO. Handwritten review figures on the scan are shown in col P for reference only. "
-      "Previously paid = claimed value - 'remaining' (المتبقي). Enter the assessed value (col G, pre-filled with the claimed owner share) and the site-verified current % (col J).", "R")
+      "Previously paid = claimed value - 'remaining' (المتبقي). Enter the assessed value (col G, pre-filled with the claimed owner share). Site progress is entered per FLOOR / AREA on the 'Floor-Room Breakdown' sheet and rolls up into col J.", "T")
 hB = [("No.", 5), ("Description (Arabic, as submitted)", 32), ("Description (English)", 36),
       ("Claimed Value (RO)", 11), ("Cost Borne By (per submission)", 13), ("Owner-Payable Value Claimed (RO)", 12),
       ("Consultant Assessed Value (RO)", 12), ("Previously Paid (RO)", 11), ("Previous %", 8),
-      ("Current % (this period, site-verified)", 10), ("Current Amount (RO)", 11), ("Cumulative % to Date", 9),
+      ("Current % (weighted, from Floor-Room Breakdown)", 10), ("Current Amount (RO)", 11), ("Cumulative % to Date", 9),
       ("Cumulative Amount to Date (RO)", 12), ("Balance to Complete (RO)", 11),
       ("Contractor's Request this Period (RO)", 12), ("Handwritten Review Figure on Scan (RO)", 12),
-      ("Variance: Certified - Requested (RO)", 12), ("Remarks / QS flags", 40)]
+      ("Variance: Certified - Requested (RO)", 12), ("Remarks / QS flags", 40), ("Category", 26), ("Floor/Area Allocation Check (must be 100%)", 11)]
 headers(B, 4, hB)
 # no, ar, en, claimed, borne, owner_claimed, prev_paid, request, handwritten, remark
 itemsB = [
@@ -185,18 +244,22 @@ for i, (no, ar, en, cl, borne, own, prev, req, hw, rem) in enumerate(itemsB):
     for c, v in {1: no, 2: ar, 3: en, 4: cl, 5: borne, 6: own, 7: own, 8: prev, 15: req, 16: hw, 18: rem}.items():
         B.cell(row=r, column=c, value=v)
     B[f"I{r}"] = f'=IF(G{r}>0,H{r}/G{r},"")'
+    B[f"J{r}"] = f'=IF(G{r}>0,SUMIFS({bd("M")},{bd("B")},A{r})/G{r},"")'
+    B[f"S{r}"] = CATS[ALLOC[no][0]]
+    B[f"T{r}"] = f'=SUMIFS({bd("H")},{bd("B")},A{r})'
     B[f"K{r}"] = f'=IF(G{r}>0,N(J{r})*G{r},0)'
     B[f"L{r}"] = f'=IF(G{r}>0,I{r}+N(J{r}),"")'
     B[f"M{r}"] = f"=H{r}+K{r}"
     B[f"N{r}"] = f"=G{r}-M{r}"
     B[f"Q{r}"] = f"=K{r}-O{r}"
-    for c in range(1, 19):
+    for c in range(1, 21):
         cell = B.cell(row=r, column=c); cell.border = BD; cell.font = f(); cell.alignment = WR
+    B[f"T{r}"].number_format = PCT; B[f"T{r}"].fill = CALC
     B[f"B{r}"].alignment = AR; B[f"A{r}"].alignment = CT; B[f"E{r}"].alignment = CT
     for c in "DFGHKMNOPQ": B[f"{c}{r}"].number_format = RO
     for c in "IJL": B[f"{c}{r}"].number_format = PCT
-    for c in "GJ": B[f"{c}{r}"].fill = INPUT
-    for c in "IKLMNQ": B[f"{c}{r}"].fill = CALC
+    for c in "G": B[f"{c}{r}"].fill = INPUT
+    for c in "IJKLMNQ": B[f"{c}{r}"].fill = CALC
     for c in "DFGHOP": B[f"{c}{r}"].font = f(c="0000FF")
     if borne == "Contractor":
         for c in range(1, 19): B.cell(row=r, column=c).font = f(c="7F7F7F", i=True)
@@ -216,9 +279,10 @@ B[f"R{tB}"].font = f(i=True, s=8)
 B[f"P{tB}"].value = None
 B[f"R{tB+1}"] = "Col P is NOT summed: handwritten figures are partial and unconfirmed."
 B[f"R{tB+1}"].font = f(i=True, s=8)
+B.conditional_formatting.add(f"T{r0B}:T{lastB}", FormulaRule(formula=[f'ROUND(T{r0B},4)<>1'], fill=fill("FFC7CE"), font=Font(color="9C0006")))
 B.conditional_formatting.add(f"L{r0B}:L{lastB}", FormulaRule(formula=[f'AND(ISNUMBER(L{r0B}),L{r0B}>1)'], fill=fill("FFC7CE"), font=Font(color="9C0006")))
 dvp2 = DataValidation(type="decimal", operator="between", formula1="0", formula2="1", allow_blank=True)
-dvp2.error = "Enter a percentage between 0% and 100%"; B.add_data_validation(dvp2); dvp2.add(f"J{r0B}:J{lastB}")
+dvp2.error = "Enter a percentage between 0% and 100%"; B.add_data_validation(dvp2); pass
 B.freeze_panes = "D5"; setup(B)
 
 # =====================================================================
@@ -399,6 +463,7 @@ flags = [
     "5. Supply-only items (A-9, A-11, A-12, A-13) - pay for materials on site only if the contract allows; check installed status.",
     "6. Programme: milestones C-1 (due 25/11) and C-2 (due 05/12) are past due at the valuation date - record % complete on site.",
     "7. EOT letter states no days - request a time-impact analysis before any extension is assessed (Part D).",
+    "8. Site progress is entered per floor / area / room on the Floor-Room Breakdown sheet. Lines marked 'Whole Building' or 'Floor TBC' need re-allocating to floors once measured.",
 ]
 for i, t in enumerate(flags):
     rr = 33 + i
@@ -415,6 +480,167 @@ S.sheet_view.showGridLines = False
 S.page_setup.orientation = "portrait"; S.page_setup.paperSize = S.PAPERSIZE_A4
 S.page_setup.fitToWidth = 1; S.page_setup.fitToHeight = 1; S.sheet_properties.pageSetUpPr.fitToPage = True
 
+
+# =====================================================================
+# LISTS (floors, areas, categories)
+# =====================================================================
+LS = wb.create_sheet("Lists")
+for ci, (hd, vals) in enumerate((("Floor", FLOORS), ("Area / Room Type", AREAS), ("Category", CATS)), 1):
+    c = LS.cell(row=1, column=ci, value=hd); c.font = f(True, 9, "FFFFFF"); c.fill = fill(HDR)
+    for ri, v in enumerate(vals, 2): LS.cell(row=ri, column=ci, value=v).font = f()
+    LS.column_dimensions[L(ci)].width = 44
+LS["A16"] = "Edit or extend these lists; drop-downs and summaries on other sheets read from here (summaries use the first rows listed)."
+LS["A16"].font = f(i=True, s=8)
+def lref(ci, n): return f"Lists!${L(ci)}$2:${L(ci)}${n+1}"
+
+# =====================================================================
+# FLOOR-ROOM BREAKDOWN  (site progress entered here)
+# =====================================================================
+E = wb.create_sheet(BDN)
+title(E, "FLOOR & ROOM BREAKDOWN  -  site progress entered per item / floor / area / room  (rolls up to Parts A & B)",
+      "Each contract item is allocated to floors and areas (col H, must total 100% per item - checked on sheets A and B). Enter the site-verified CURRENT % per line in col L. "
+      "Default allocations follow the floors named in the contractor's documents; where no floor is named the line is 'Whole Building' or 'Floor TBC' - re-allocate once measured. "
+      "ROOM-WISE: to value room by room, copy a line into the spare rows, enter the room numbers (col G) and split the allocation % (e.g. 3F Guest Rooms 301-306 50% / 307-312 50%). "
+      "Previous amounts are spread pro-rata to the allocation.", "R")
+E.row_dimensions[2].height = 48
+hE = [("Line", 5), ("Item Ref", 7), ("Item Description (auto)", 34), ("Category", 26), ("Floor", 11),
+      ("Area / Room Type", 18), ("Room No(s).", 11), ("Allocation % of Item", 9), ("Allocated Value (RO)", 12),
+      ("Allocated Previous (RO)", 12), ("Previous %", 8), ("CURRENT % this Period (site)", 10), ("Current Amount (RO)", 12),
+      ("Cumulative % to Date", 9), ("Cumulative Amount (RO)", 12), ("Balance to Complete (RO)", 12),
+      ("Basis of Allocation", 30), ("Site Remarks", 26)]
+headers(E, 5, hE)
+qa_, qb_ = "'A-Works Executed'", "'B-Variations'"
+aR = lambda c: f"{qa_}!${c}${r0}:${c}${lastA}"
+bR = lambda c: f"{qb_}!${c}${r0B}:${c}${lastB}"
+for i in range(len(BD_ROWS) + BD_SPARE):
+    r = BD_FIRST + i
+    if i < len(BD_ROWS):
+        ref, cat, fl, ar_, w, basis = BD_ROWS[i]
+        for c, v in {2: ref, 4: cat, 5: fl, 6: ar_, 8: w, 17: basis}.items():
+            E.cell(row=r, column=c, value=v)
+    E[f"A{r}"] = f'=IF(B{r}="","",ROW()-{BD_FIRST-1})'
+    E[f"C{r}"] = (f'=IF(B{r}="","",IFERROR(IF(LEFT(B{r},1)="A",INDEX({aR("C")},MATCH(B{r},{aR("A")},0)),'
+                  f'INDEX({bR("C")},MATCH(B{r},{bR("A")},0))),"Ref not found"))')
+    val = f'IFERROR(IF(LEFT(B{r},1)="A",INDEX({aR("D")},MATCH(B{r},{aR("A")},0)),INDEX({bR("G")},MATCH(B{r},{bR("A")},0))),0)'
+    prv = f'IFERROR(IF(LEFT(B{r},1)="A",INDEX({aR("E")},MATCH(B{r},{aR("A")},0)),INDEX({bR("H")},MATCH(B{r},{bR("A")},0))),0)'
+    E[f"I{r}"] = f'=IF(B{r}="",0,N(H{r})*N({val}))'
+    E[f"J{r}"] = f'=IF(B{r}="",0,N(H{r})*N({prv}))'
+    E[f"K{r}"] = f'=IF(I{r}>0,J{r}/I{r},"")'
+    E[f"M{r}"] = f'=IF(I{r}>0,N(L{r})*I{r},0)'
+    E[f"N{r}"] = f'=IF(I{r}>0,K{r}+N(L{r}),"")'
+    E[f"O{r}"] = f"=J{r}+M{r}"
+    E[f"P{r}"] = f'=IF(I{r}>0,I{r}-O{r},"")'
+    for c in range(1, 19):
+        cell = E.cell(row=r, column=c); cell.border = BD; cell.font = f(); cell.alignment = WR
+    for c in "IJMOP": E[f"{c}{r}"].number_format = RO
+    for c in "HKLN": E[f"{c}{r}"].number_format = PCT
+    for c in "BDEFGHLR": E[f"{c}{r}"].fill = INPUT
+    for c in "ACIJKMNOP": E[f"{c}{r}"].fill = CALC
+    if i < len(BD_ROWS):
+        for c in "BDEFH": E[f"{c}{r}"].font = f(c="0000FF")
+    E[f"A{r}"].alignment = CT
+tE = BD_LAST + 1
+E[f"A{tE}"] = "TOTAL"; E.merge_cells(f"A{tE}:G{tE}")
+for c in "IJMOP": E[f"{c}{tE}"] = f"=SUM({c}{BD_FIRST}:{c}{BD_LAST})"; E[f"{c}{tE}"].number_format = RO
+for c in range(1, 19):
+    E.cell(row=tE, column=c).font = f(True); E.cell(row=tE, column=c).border = Border(top=Side(style="medium"), bottom=Side(style="double"))
+for k, (ci, n, cols_) in {"fl": (1, len(FLOORS), "E"), "ar": (2, len(AREAS), "F"), "ct": (3, len(CATS), "D")}.items():
+    d_ = DataValidation(type="list", formula1=lref(ci, n), allow_blank=True); E.add_data_validation(d_)
+    d_.add(f"{cols_}{BD_FIRST}:{cols_}{BD_LAST}")
+pc = DataValidation(type="decimal", operator="between", formula1="0", formula2="1", allow_blank=True)
+pc.error = "Enter a percentage between 0% and 100%"; E.add_data_validation(pc)
+pc.add(f"L{BD_FIRST}:L{BD_LAST}"); pc.add(f"H{BD_FIRST}:H{BD_LAST}")
+E.conditional_formatting.add(f"N{BD_FIRST}:N{BD_LAST}", FormulaRule(formula=[f'AND(ISNUMBER(N{BD_FIRST}),N{BD_FIRST}>1)'], fill=fill("FFC7CE"), font=Font(color="9C0006")))
+E.freeze_panes = f"H{BD_FIRST}"
+E.auto_filter.ref = f"A5:R{BD_LAST}"
+setup(E)
+
+# =====================================================================
+# FLOOR SUMMARY  &  CATEGORY SUMMARY
+# =====================================================================
+def summary_sheet(name, ttl, key_col, keys, keyhdr):
+    W = wb.create_sheet(name)
+    title(W, ttl, "All figures roll up from the Floor-Room Breakdown sheet. % complete uses only lines with a value "
+          "(Part A items need a contract value). 'Previous on un-valued items' = contractor's stated paid amounts where no contract value is entered yet.", "J")
+    hh = [(keyhdr, 40), ("No. of Lines", 8), ("Value (RO)", 13), ("Previous (RO)", 13), ("Current this Period (RO)", 13),
+          ("Cumulative to Date (RO)", 13), ("% Complete to Date", 10), ("Balance to Complete (RO)", 13),
+          ("Previous on Un-valued Items (RO)", 13), ("Share of Total Value", 9)]
+    headers(W, 4, hh)
+    for i, k in enumerate(keys):
+        r = 5 + i
+        W[f"A{r}"] = k
+        crit = f"{bd(key_col)},$A{r}"
+        W[f"B{r}"] = f"=COUNTIFS({crit})"
+        W[f"C{r}"] = f"=SUMIFS({bd('I')},{crit})"
+        W[f"D{r}"] = f"=SUMIFS({bd('J')},{crit})"
+        W[f"E{r}"] = f"=SUMIFS({bd('M')},{crit})"
+        W[f"F{r}"] = f"=SUMIFS({bd('O')},{crit})"
+        W[f"G{r}"] = f'=IF(C{r}>0,SUMIFS({bd("O")},{crit},{bd("I")},">0")/C{r},"")'
+        W[f"H{r}"] = f"=SUMIFS({bd('P')},{crit})"
+        W[f"I{r}"] = f'=SUMIFS({bd("J")},{crit},{bd("I")},0)'
+        W[f"J{r}"] = f'=IF($C${5+len(keys)}>0,C{r}/$C${5+len(keys)},"")'
+        for c in "ABCDEFGHIJ":
+            W[f"{c}{r}"].border = BD; W[f"{c}{r}"].font = f()
+            W[f"{c}{r}"].number_format = PCT if c in "GJ" else ('0;-0;"-"' if c == "B" else RO)
+            if c != "A": W[f"{c}{r}"].fill = CALC
+    t = 5 + len(keys)
+    W[f"A{t}"] = "TOTAL"
+    for c in "BCDEFHI": W[f"{c}{t}"] = f"=SUM({c}5:{c}{t-1})"
+    W[f"G{t}"] = f'=IF(C{t}>0,SUMIFS({bd("O")},{bd("I")},">0")/C{t},"")'
+    W[f"J{t}"] = f'=IF(C{t}>0,1,"")'
+    for c in "ABCDEFGHIJ":
+        W[f"{c}{t}"].font = f(True); W[f"{c}{t}"].border = Border(top=Side(style="medium"), bottom=Side(style="double"))
+        W[f"{c}{t}"].number_format = PCT if c in "GJ" else ('0' if c == "B" else RO)
+    W.conditional_formatting.add(f"G5:G{t-1}", FormulaRule(formula=['AND(ISNUMBER(G5),G5>=1)'], fill=fill("C6EFCE"), font=Font(color="006100")))
+    return W, t
+
+FSM, tF = summary_sheet("Floor Summary", "FLOOR-WISE VALUATION SUMMARY", "E", FLOORS, "Floor")
+# Floor x Category matrix and Floor x Area matrix (cumulative amount + % complete)
+def matrix(W, start, rowkeys, rowcol, colkeys, colcol, ttl):
+    W[f"A{start}"] = ttl; W[f"A{start}"].font = f(True, 10)
+    hr = start + 1
+    W.cell(row=hr, column=1, value="Floor \\ " + ("Category" if colcol == "D" else "Area")).font = f(True, 8, "FFFFFF")
+    W.cell(row=hr, column=1).fill = fill(HDR)
+    for j, ck in enumerate(colkeys):
+        c = W.cell(row=hr, column=2 + j, value=ck); c.font = f(True, 7, "FFFFFF"); c.fill = fill(HDR); c.alignment = CT; c.border = BD
+    c = W.cell(row=hr, column=2 + len(colkeys), value="Total"); c.font = f(True, 8, "FFFFFF"); c.fill = fill(HDR); c.border = BD
+    W.row_dimensions[hr].height = 60
+    for i, rk in enumerate(rowkeys):
+        r = hr + 1 + i
+        W.cell(row=r, column=1, value=rk).font = f(True); W.cell(row=r, column=1).border = BD
+        for j, ck in enumerate(colkeys):
+            cc = W.cell(row=r, column=2 + j)
+            cc.value = f'=SUMIFS({bd("O")},{bd(rowcol)},$A{r},{bd(colcol)},{L(2+j)}${hr})'
+            cc.number_format = RO; cc.font = f(s=8); cc.border = BD; cc.fill = CALC
+        tc = W.cell(row=r, column=2 + len(colkeys)); tc.value = f"=SUM(B{r}:{L(1+len(colkeys))}{r})"
+        tc.number_format = RO; tc.font = f(True, 8); tc.border = BD
+    tr = hr + 1 + len(rowkeys)
+    W.cell(row=tr, column=1, value="Total").font = f(True)
+    for j in range(len(colkeys) + 1):
+        cl = L(2 + j); cc = W.cell(row=tr, column=2 + j); cc.value = f"=SUM({cl}{hr+1}:{cl}{tr-1})"
+        cc.number_format = RO; cc.font = f(True, 8); cc.border = Border(top=Side(style="medium"), bottom=Side(style="double"))
+    return tr
+m1 = matrix(FSM, tF + 3, FLOORS, "E", CATS, "D", "CUMULATIVE AMOUNT TO DATE (RO) - FLOOR x CATEGORY")
+m2 = matrix(FSM, m1 + 3, FLOORS, "E", AREAS, "F", "CUMULATIVE AMOUNT TO DATE (RO) - FLOOR x AREA / ROOM TYPE")
+for j in range(2, 2 + max(len(CATS), len(AREAS)) + 1):
+    if FSM.column_dimensions[L(j)].width is None or FSM.column_dimensions[L(j)].width < 12:
+        FSM.column_dimensions[L(j)].width = 12
+FSM.freeze_panes = "B5"; setup(FSM)
+
+CSM, tC = summary_sheet("Category Summary", "CATEGORY-WISE (TRADE) VALUATION SUMMARY", "D", CATS, "Category")
+setup(CSM)
+ASM, tAr = summary_sheet("Area Summary", "AREA / ROOM-TYPE VALUATION SUMMARY", "F", AREAS, "Area / Room Type")
+setup(ASM)
+
+# reconciliation on Summary
+S["B31"] = "Check: Floor-Room Breakdown cumulative = Parts A + B cumulative"
+S["C31"] = f"={QBD}!O{tE}"; S["D31"] = '=IF(ROUND(C31-F14,3)=0,"OK - reconciles","DIFFERENCE - check allocations = 100%")'
+S["C31"].number_format = RO; S["B31"].font = f(i=True, s=8); S["D31"].font = f(i=True, s=8, c="C00000")
+
 for ws, col in ((S, NAVY), (A, "548235"), (B, "C65911"), (Cs, "7030A0"), (D, "C00000")):
     ws.sheet_properties.tabColor = col
+FSM.sheet_properties.tabColor = "0070C0"; CSM.sheet_properties.tabColor = "0070C0"; ASM.sheet_properties.tabColor = "0070C0"
+E.sheet_properties.tabColor = "FFC000"
+order = ["Summary", "Floor Summary", "Category Summary", "Area Summary", BDN, "A-Works Executed", "B-Variations", "C-Programme", "D-EOT Claim", "Lists"]
+wb._sheets = [wb[n] for n in order]
 wb.save(OUT); print("saved", OUT)
