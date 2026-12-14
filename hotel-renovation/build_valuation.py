@@ -64,7 +64,7 @@ ALLOC = {
     "A-1": (1, [("Whole Building", "Facade / External", 1)], "Floors not stated"),
     "A-2": (0, WB, "Floors not stated"),
     "A-3": (2, split(F16, WF), "Stated 1st-6th floor; equal split"),
-    "A-4": (2, [("Floor TBC", "Kitchen", 1)], "Includes plumbing & electrical - split to C08/C09 if priced separately"),
+    "A-4": (2, [("GF", "Kitchen", 1)], "GF per Agreement scope cl.5 (restaurant & main kitchen listed under ground floor, confirmed by owner's QS). Includes plumbing & electrical - split to C08/C09 if priced separately"),
     "A-5": (8, split(G6, WF), "Stated all rooms, corridors & GF; equal split GF-6F"),
     "A-6": (2, [("GF", WF, 1)], "Stated ground floor"),
     "A-7": (4, split(G6, WF), "Stated GF-6F; equal split"),
@@ -76,7 +76,7 @@ ALLOC = {
     "A-13": (10, [("Floor TBC", "Guest Rooms", 1)], "Beds for 'three floors' - floors not named"),
     "A-14": (7, split(F16, WF), "Stated 1st-6th floor; equal split"),
     "A-15": (13, [("Floor TBC", "Spa", 1)], "Pool -> room -> spa"),
-    "A-16": (2, [("Floor TBC", "Restaurant", 1)], "Floor not stated"),
+    "A-16": (2, [("GF", "Restaurant", 1)], "GF per Agreement scope cl.5 (restaurant & main kitchen listed under ground floor, confirmed by owner's QS)"),
     "A-17": (2, [("GF", "Lobby & Reception", 1)], "Entrance & corridor to lifts - assumed GF"),
     "A-18": (8, WB, "Floors not stated"),
     "B-1": (3, split(F16, "Corridor"), "Stated 6 floors - assumed 1F-6F; equal split (1,590 per floor)"),
@@ -521,9 +521,9 @@ COMMON = [("GF-LOB", "GF", "Lobby", "Entrance lobby & reception, corridor to lif
           ("GF-COR", "GF", "Corridor", "Ground floor corridor", 1)] + \
          [(f"{x}-COR", x, "Corridor", f"{x} guest corridor", 1) for x in ["1F", "2F", "3F", "4F", "5F", "6F"]] + \
          [("7F-COR", "7F", "Corridor", "7F corridor (include if in scope)", 0),
-          ("RES", "TBC", "Restaurant", "Restaurant / breakfast room - floor not stated in contractor's documents", 1),
+          ("RES", "GF", "Restaurant", "Restaurant / breakfast room - GF per Agreement scope cl.5 (confirmed)", 1),
           ("STR-01", "All floors", "Stairs", "Main staircase (71 m2 replacement, item B-10a)", 1),
-          ("KIT", "TBC", "Kitchen", "Kitchen - floor not stated (item A-4: ceramic floors & walls, new plumbing & electrical)", 1),
+          ("KIT", "GF", "Kitchen", "Main kitchen - GF per Agreement scope cl.5 (confirmed); item A-4: ceramic floors & walls, new plumbing & electrical", 1),
           ("SPA", "TBC", "Spa", "Spa (former swimming pool, item A-15) - floor not stated", 1),
           ("GYM", "TBC", "Gym", "Gym - relocated by owner (EOT event D-4); floor not stated; no priced item yet", 1),
           ("CAF", "TBC", "Cafeteria", "Cafeteria - relocated by owner (EOT event D-4); floor not stated; no priced item yet", 1)] + [("", "", "", "Spare - define", 0)] * 3
@@ -659,7 +659,7 @@ E.add_data_validation(dvt); dvt.add(f"S{BD_FIRST}:S{BD_LAST}")
 RRs = wb.create_sheet(RRN)
 title(RRs, "ROOM & COMMON AREA REGISTER  -  spaces tracked, and average progress by floor / space group / trade",
       "Default: 10 guest rooms per floor on 1F-6F (101-110 ... 601-610 = 60 rooms), from the 60 WPC bathroom doors in item A-12 - CONFIRM ON SITE. "
-      "Common areas: GF lobby, GF corridor, one corridor per floor 1F-6F (7F corridor off), restaurant, kitchen, spa, gym and cafeteria (floors TBC) and main staircase. Change counts / include flags here; the tracker and breakdown update automatically.",
+      "Common areas: GF lobby, GF corridor, one corridor per floor 1F-6F (7F corridor off), restaurant and kitchen (GF), spa, gym and cafeteria (floors TBC) and main staircase. Change counts / include flags here; the tracker and breakdown update automatically.",
       L(4 + len(TRADES)))
 for ci, (h, w) in enumerate([("Floor", 16), ("No. of Guest Rooms (input)", 12), ("First Room No. (input)", 14),
                              ("Last Room No.", 30), ("Remarks", 12)], 1):
@@ -708,12 +708,14 @@ for i, (fl, g) in enumerate(AV_KEYS):
     for c in "ABC": RRs[f"{c}{r}"].border = BD; RRs[f"{c}{r}"].font = f(s=8)
     crit = [f'{rt("C")},1']
     if fl != "Whole Building": crit.append(f'{rt("A")},"{fl}"')
+    # "Floor" = rooms + corridor + lobby only (restaurant / kitchen etc. on that floor are tracked in their own groups)
     if g != "Floor": crit.append(f'{rt("B")},"{GTYPE[g]}"')
+    elif fl != "Whole Building": crit.append(f'{rt("B")},{{"Room","Corridor","Lobby"}}')
     cr = ",".join(crit)
     for j in range(len(TRADES)):
         tc = L(TC0 + j)
-        den = f'COUNTIFS({cr},{rt(tc)},"<>n/a")'
-        fm = f'=IF({den}>0,SUMIFS({rt(tc)},{cr})/{den},"")'
+        den = f'SUM(COUNTIFS({cr},{rt(tc)},"<>n/a"))'
+        fm = f'=IF({den}>0,SUM(SUMIFS({rt(tc)},{cr}))/{den},"")'
         c = RRs.cell(row=r, column=4 + j, value=fm); c.number_format = PCT; c.border = BD; c.fill = CALC; c.font = f(s=8)
     c = RRs.cell(row=r, column=4 + len(TRADES))
     c.value = f'=IF(COUNT(D{r}:{L(3+len(TRADES))}{r})>0,AVERAGE(D{r}:{L(3+len(TRADES))}{r}),"")'
