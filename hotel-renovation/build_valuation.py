@@ -1063,6 +1063,202 @@ K.freeze_panes = f"A{SC_FIRST}"
 K.sheet_properties.tabColor = "C00000"
 setup(K)
 
+# =====================================================================
+# SITE VERIFICATION  (inspection checklist by space / element)
+# =====================================================================
+V = wb.create_sheet("Site Verification")
+# (section, location, element, item to verify, requirement / spec (source), contract ref)
+SV = {
+ "1. GUEST ROOMS (1F-6F, 10 per floor)": ("Rooms 101-110 ... 601-610", [
+  ("Floor", "Porcelain floor tiles laid", "As existing tiles (spec p.5); level, no hollow / chipped tiles", "A-3"),
+  ("Floor", "Skirting & grout joints", "Agreement cl.5 ج: remaining tiling incl. joints & skirting", "A-3"),
+  ("Walls", "Plaster & 2 coats putty", "Smooth finish (spec p.5)", "A-8"),
+  ("Walls", "Paint finish", "Jotun Fenomastic, approved colour (cl.5 د; spec p.5)", "A-8"),
+  ("Walls", "Headboard / feature wall", "As approved mock-up room", "A-10"),
+  ("Ceiling", "Gypsum false ceiling", "Complete, joints taped, painted (cl.5 أ)", "A-7"),
+  ("Ceiling", "Access panels / AC grilles", "Aligned, AC by owner", "Owner / B-3"),
+  ("Doors", "Room entrance door (fire rated)", "Size & finish as mock-up; frame, lock, closer, viewer (cl.5 ذ)", "A-11"),
+  ("Windows", "Aluminium windows", "Double glazed, sealed, operating (spec p.5)", "B-7"),
+  ("Electrical", "Wiring complete & tested", "All rooms (A-5)", "A-5"),
+  ("Electrical", "Switches & sockets", "Accessories as mock-up (cl.5 ق; spec p.6)", "Not yet claimed"),
+  ("Electrical", "Light fittings", "As mock-up (cl.5 ق)", "Not yet claimed"),
+  ("Electrical", "Telephone modem / data / TV points", "New system for all rooms", "B-9b"),
+  ("AC", "Indoor unit installed & tested", "Owner's works - information only (cl.4)", "Owner / B-4"),
+  ("FF&E", "Bed & mattress", "5-star spec (cl.5 ز)", "A-13"),
+  ("FF&E", "Linen - 2 sets per room", "First grade, 5-star (cl.5 ز)", "A-13"),
+  ("FF&E", "Loose & fixed furniture", "Wardrobe, desk, side tables, chair, curtains - as mock-up", "A-13 / not yet claimed"),
+ ]),
+ "2. GUEST BATHROOMS / TOILETS (1F-6F)": ("Each guest room", [
+  ("Floor", "Waterproofing & flood test", "Tested before tiling", "A-9 / A-14"),
+  ("Floor", "Floor tiles & falls to drain", "As mock-up room (spec p.5)", "A-3"),
+  ("Walls", "Wall tiles", "Full height as mock-up; grout & silicone sealed", "A-3"),
+  ("Ceiling", "Moisture-resistant false ceiling", "Painted, access to services", "A-7"),
+  ("Door", "WPC bathroom door", "Installed with ironmongery (60 nr supplied)", "A-12"),
+  ("Window", "Bathroom window", "Aluminium, obscure glass", "B-7"),
+  ("Sanitaryware", "WC (EWC) with seat & cistern / concealed tank", "Same brand as mock-up (cl.5 ق)", "A-9"),
+  ("Sanitaryware", "Washbasin / vanity counter", "Same brand as mock-up", "A-9"),
+  ("Sanitaryware", "Basin mixer", "Same brand as mock-up", "A-9"),
+  ("Sanitaryware", "Shower mixer, head & hand shower", "Same brand as mock-up", "A-9"),
+  ("Sanitaryware", "Bidet spray (shattaf)", "Same brand as mock-up", "A-9"),
+  ("Sanitaryware", "Floor drain / gully", "Clean, flowing", "A-14"),
+  ("Glass", "Glass shower partition", "Cl.5 ر - supply & install", "Not yet claimed"),
+  ("Accessories", "Mirror", "As mock-up", "A-9"),
+  ("Accessories", "Towel rail / rack", "As mock-up", "A-9"),
+  ("Accessories", "Toilet roll holder", "As mock-up", "A-9"),
+  ("Accessories", "Robe hook", "As mock-up", "A-9"),
+  ("Accessories", "Soap dish / dispenser & shelf", "As mock-up", "A-9"),
+  ("Accessories", "Bathroom amenities set (2 sets)", "5-star (cl.5 ز)", "A-13"),
+  ("Plumbing", "Hot & cold water pipes", "Kubrax / Tecno PPR 3/4\" cold, 1/2\" hot (spec p.5); pressure tested", "A-14"),
+  ("Plumbing", "Drainage", "UPVC 4\" for EWC (spec p.5)", "A-14"),
+  ("Plumbing", "Water heater", "Hotex water heater per floor (spec p.6)", "Not yet claimed"),
+  ("Electrical", "Light, exhaust fan & shaver socket", "Working", "A-5"),
+ ]),
+ "3. CORRIDORS (GF-6F)": ("GF-COR, 1F-COR ... 6F-COR", [
+  ("Floor", "Porcelain floor tiles & skirting", "As existing tiles (spec p.5)", "A-3 / A-6"),
+  ("Walls", "Oak wood veneer cladding", "B-1: 30 RO/m2, approx. 61 m2 per floor; payment stage 3 'Crowne Plaza spec'", "B-1"),
+  ("Walls", "Painting (areas not cladded)", "Jotun (cl.5 د)", "A-8"),
+  ("Ceiling", "Gypsum false ceiling", "Complete & painted", "A-7"),
+  ("Ceiling", "LED corridor lighting", "As mock-up (spec p.6)", "Not yet claimed"),
+  ("Doors", "Fire doors (stair / corridor)", "Fire rated, certificates, closers", "A-11"),
+  ("Electrical", "Wiring", "Corridors (A-5)", "A-5"),
+  ("ELV", "CCTV cameras & internet / WiFi boosters", "Working, recording", "A-18 / B-9a"),
+  ("Plumbing", "Water pipe re-routing", "1F-6F, tested", "A-14"),
+  ("Fire", "Emergency lights, exit signs, detectors", "Owner's works / civil defence (cl.4)", "B-2"),
+ ]),
+ "4. RECEPTION & LOBBY (GF)": ("GF-LOB", [
+  ("Floor", "New floor tiles to reception", "Cl.5 أ / ج; design like Elias hotel (payment stage 8)", "A-6"),
+  ("Floor", "Marble to entrance & corridor to lifts", "Approved marble", "A-17"),
+  ("Walls", "Wall finishes / feature walls", "Per approved design", "Payment stage 8"),
+  ("Ceiling", "Remaining gypsum works", "Cl.5 أ (GF reception & lobby)", "A-7"),
+  ("Ceiling", "Lighting", "Per approved design", "Not yet claimed"),
+  ("Joinery", "Reception counter / back wall", "Per approved design (payment stage 8)", "Not yet claimed"),
+  ("Doors", "Automatic main entrance door", "Agreement marks OWNER'S WORKS (cl.5 ف)", "B-10b"),
+  ("Glazing", "Glazed window near lift, adjacent restaurant", "Cl.5 ر", "B-7?"),
+  ("ELV", "CCTV & internet", "Working", "A-18"),
+ ]),
+ "5. RECEPTION PUBLIC TOILETS (GF)": ("GF-WC", [
+  ("Floor", "Floor tiles", "Cl.5 ج p.3", "Not yet claimed"),
+  ("Walls", "Wall tiles", "Cl.5 ج p.3", "Not yet claimed"),
+  ("Ceiling", "False ceiling & lighting", "", "A-7"),
+  ("Door", "Toilet doors / cubicle partitions", "", "Not yet claimed"),
+  ("Sanitaryware", "WCs, washbasins, mixers", "", "Not yet claimed"),
+  ("Accessories", "Mirror, soap & paper dispensers, hand dryer, bins", "", "Not yet claimed"),
+  ("Plumbing / Electrical", "Water, drainage, exhaust fan", "", "Not yet claimed"),
+ ]),
+ "6. RESTAURANT (GF)": ("RES", [
+  ("Floor", "Marble / floor tiling", "Design per owner approval (cl.5 ج)", "A-16"),
+  ("Walls", "Wall tiling (partial) & paint", "Cl.5 ج", "A-8"),
+  ("Ceiling", "Gypsum works", "Cl.5 أ - confirm included in A-7", "A-7"),
+  ("Electrical", "Lighting & power", "", "A-5"),
+  ("Glazing", "Glazed window near lift area", "Cl.5 ر", "B-7?"),
+ ]),
+ "7. MAIN KITCHEN (GF)": ("KIT", [
+  ("Floor", "Ceramic floor tiles", "Cl.5 أ / ج", "A-4"),
+  ("Walls", "Ceramic wall tiles", "Cl.5 ج (partial)", "A-4"),
+  ("Ceiling", "False ceiling", "Moisture resistant", "A-7"),
+  ("Plumbing", "New water supply & drainage, grease trap", "Pressure tested", "A-4"),
+  ("Electrical", "New power points for equipment & lighting", "Tested", "A-4"),
+  ("Equipment", "Exhaust hood / kitchen equipment", "Not in Agreement - confirm whose scope", "Check scope"),
+ ]),
+ "8. PENTHOUSE (7F)": ("7F-PH", [
+  ("Structure", "RCC frame complete", "Concrete 35 N/mm2, steel 460 N/mm2 - cube & mill certificates (spec p.4)", "A7-1"),
+  ("Walls", "Blockwork partitions & plaster", "Lightweight white Thermostone (spec p.4)", "A7-5"),
+  ("Floor", "Waterproofing bathrooms & balconies", "10-year warranty certificate (spec p.4)", "A7-6"),
+  ("Floor", "Porcelain floors & bathroom tiles", "", "A7-9"),
+  ("Ceiling", "False ceilings & painting", "", "A7-7"),
+  ("Windows", "Aluminium windows", "Cl.5 ر - check overlap with B-7", "A7-8"),
+  ("MEP", "Electrical & water incl. DBs & cables", "Cl.5 ل penthouse water & drainage", "A7-10"),
+  ("AC", "AC copper pipes & units", "Labour & materials (B-4); units owner", "B-4"),
+  ("FF&E", "Furniture & fit-out", "Cl.5 ز", "Not yet claimed"),
+ ]),
+ "9. ROOF & STAIR ROOM": ("RF-STR", [
+  ("Roof", "Screed to falls & waterproofing, flood tested", "10-year warranty (spec p.4)", "A7-2"),
+  ("Roof", "Thermal insulation & 30x30 white cement tiles", "Spec p.4", "A7-3"),
+  ("Roof", "Parapet wall & plaster", "", "A7-4"),
+  ("Stair room", "Stair room roof slab & finishes", "Payment stage 2", "A7-1"),
+  ("Plumbing", "Water tanks 600 gal per floor & connections", "Cl.5 ل", "Not yet claimed"),
+  ("Facade", "Cladding to floor above 7th (240 m2)", "Re-measure on site", "B-6"),
+ ]),
+ "10. STAIRS": ("STR-01", [
+  ("Floor", "Granite treads & risers (main staircase 71 m2)", "Replacement, shared 50/50", "B-10a / A7-11"),
+  ("Balustrade", "Powder-coated balustrade / repaint", "Cl.5 د", "Not yet claimed"),
+  ("Electrical", "Stair lighting", "", "A-5"),
+ ]),
+ "11. EXTERNAL & FACADE": ("EXT", [
+  ("Paving", "Entrance area tiles", "Cl.5 ج p.2", "Not yet claimed"),
+  ("Paving", "Interlock to the whole external yard", "Cl.5 ج (handwritten: installation only)", "Not yet claimed"),
+  ("Paving", "Granite to hotel entrance", "Cl.5 ج; payment stage 10", "A-17?"),
+  ("Facade", "Facade cladding", "31,000 contract (24,000 paid)", "A-1"),
+  ("Facade", "External paint", "Jotun (spec p.5)", "A-8"),
+  ("General", "Debris removal & site clearance", "", "A-2"),
+ ]),
+ "12. SPA, GYM & CAFETERIA (relocated)": ("SPA / GYM / CAF", [
+  ("Spa", "Pool converted to room, then spa", "Owner change (EOT D-4)", "A-15"),
+  ("Gym", "Relocated gym fit-out", "No priced item yet", "Not yet claimed"),
+  ("Cafeteria", "Relocated cafeteria fit-out", "No priced item yet", "Not yet claimed"),
+ ]),
+}
+title(V, "SITE VERIFICATION CHECKLIST  -  by space and element (floor, walls, ceiling, doors, fittings, accessories)",
+      "Use on site: mark Status from the list, enter the verified % complete, date and initials. Grey 'Contract Ref' = workbook item that values the work ('Not yet claimed' = in the Agreement but not yet in any statement). "
+      "Update the Room Tracker with the floor / room results so the valuation picks them up.", "L")
+V.page_setup.orientation = "landscape"; V.page_setup.paperSize = V.PAPERSIZE_A4
+V.page_setup.fitToWidth = 1; V.page_setup.fitToHeight = 0; V.sheet_properties.pageSetUpPr.fitToPage = True
+V.oddFooter.left.text = "&A"; V.oddFooter.center.text = "Inspected by: __________   Date: __________"; V.oddFooter.right.text = "Page &P of &N"
+V.print_options.horizontalCentered = True
+V.page_margins.left = V.page_margins.right = 0.4; V.page_margins.top = 0.5; V.page_margins.bottom = 0.6
+# summary block
+V["A4"] = "SUMMARY BY SPACE"; V["A4"].font = f(True, 10)
+for ci, h in enumerate(["Space", "", "", "Items", "Complete", "Defective", "Avg verified %"], 1):
+    if h:
+        c = V.cell(row=5, column=ci, value=h); c.font = f(True, 8, "FFFFFF"); c.fill = fill(HDR); c.alignment = CT; c.border = BD
+V.merge_cells("A5:C5")
+SUM0 = 6
+HR = SUM0 + len(SV) + 2           # checklist header row
+hV = [("No.", 6), ("Location / Space ID", 14), ("Element", 12), ("Item to Verify", 34), ("Requirement / Spec (source)", 40),
+      ("Contract Ref", 13), ("Status", 12), ("Verified %", 9), ("Date", 10), ("Initials", 8), ("Remarks / Snags", 34), ("Space", 4)]
+headers(V, HR, hV)
+V.column_dimensions["L"].hidden = True
+r = HR + 1; n = 0; first = r
+for sec, (loc, items) in SV.items():
+    V.merge_cells(f"A{r}:K{r}"); V[f"A{r}"] = sec
+    V[f"A{r}"].font = f(True, 10, "FFFFFF"); V[f"A{r}"].fill = fill(NAVY); V.row_dimensions[r].height = 18
+    r += 1
+    for el, it, req, ref in items:
+        n += 1
+        for c, v in zip("ABCDEFL", (f"SV-{n:03d}", loc, el, it, req, ref, sec)):
+            V[f"{c}{r}"] = v
+        for c in "ABCDEFGHIJK":
+            V[f"{c}{r}"].border = BD; V[f"{c}{r}"].font = f(s=8); V[f"{c}{r}"].alignment = WR
+        for c in "GHIJK": V[f"{c}{r}"].fill = INPUT
+        V[f"F{r}"].fill = CALC
+        if ref.startswith("Not yet") or ref.startswith("Check"): V[f"F{r}"].font = f(True, 8, "C00000")
+        V[f"H{r}"].number_format = PCT; V[f"I{r}"].number_format = "dd/mm/yyyy"
+        r += 1
+last = r - 1
+rngL, rngG, rngH = f"$L${first}:$L${last}", f"$G${first}:$G${last}", f"$H${first}:$H${last}"
+for i, sec in enumerate(SV):
+    rr = SUM0 + i
+    V[f"A{rr}"] = sec; V.merge_cells(f"A{rr}:C{rr}")
+    V[f"D{rr}"] = f'=COUNTIF({rngL},A{rr})'
+    V[f"E{rr}"] = f'=COUNTIFS({rngL},A{rr},{rngG},"Complete")'
+    V[f"F{rr}"] = f'=COUNTIFS({rngL},A{rr},{rngG},"Defective")'
+    V[f"G{rr}"] = f'=IF(COUNTIFS({rngL},A{rr},{rngH},"<>")>0,AVERAGEIFS({rngH},{rngL},A{rr}),"")'
+    for c in "ABCDEFG": V[f"{c}{rr}"].border = BD; V[f"{c}{rr}"].font = f(s=8)
+    for c in "DEFG": V[f"{c}{rr}"].fill = CALC
+    V[f"G{rr}"].number_format = PCT
+st = DataValidation(type="list", formula1='"Not started,In progress,Complete,Defective,N/A"', allow_blank=True)
+V.add_data_validation(st); st.add(f"G{first}:G{last}")
+pv = DataValidation(type="decimal", operator="between", formula1="0", formula2="1", allow_blank=True)
+pv.error = "Enter 0% to 100%"; V.add_data_validation(pv); pv.add(f"H{first}:H{last}")
+V.conditional_formatting.add(f"G{first}:G{last}", FormulaRule(formula=[f'G{first}="Complete"'], fill=fill("C6EFCE"), font=Font(color="006100")))
+V.conditional_formatting.add(f"G{first}:G{last}", FormulaRule(formula=[f'G{first}="Defective"'], fill=fill("FFC7CE"), font=Font(color="9C0006")))
+V.conditional_formatting.add(f"G{first}:G{last}", FormulaRule(formula=[f'G{first}="In progress"'], fill=fill("FFEB9C"), font=Font(color="9C5700")))
+V.print_title_rows = f"{HR}:{HR}"
+V.print_area = f"A1:K{last}"
+V.freeze_panes = f"A{HR+1}"
+V.auto_filter.ref = f"A{HR}:K{last}"
+V.sheet_properties.tabColor = "00B0F0"
+
 # reconciliation on Summary
 S["B31"] = "Check: Floor-Room Breakdown cumulative = Parts A + B cumulative"
 S["C31"] = f"={QBD}!O{tE}"; S["D31"] = '=IF(ROUND(C31-F14,3)=0,"OK - reconciles","DIFFERENCE - check allocations = 100%")'
@@ -1072,6 +1268,6 @@ for ws, col in ((S, NAVY), (A, "548235"), (B, "C65911"), (Cs, "7030A0"), (D, "C0
     ws.sheet_properties.tabColor = col
 FSM.sheet_properties.tabColor = "0070C0"; CSM.sheet_properties.tabColor = "0070C0"; ASM.sheet_properties.tabColor = "0070C0"
 E.sheet_properties.tabColor = "FFC000"
-order = ["Summary", "Contract Scope Check", "Floor Summary", "Category Summary", "Area Summary", BDN, RTN, RRN, "A-Works Executed", "B-Variations", "C-Programme", "D-EOT Claim", "Lists"]
+order = ["Summary", "Contract Scope Check", "Site Verification", "Floor Summary", "Category Summary", "Area Summary", BDN, RTN, RRN, "A-Works Executed", "B-Variations", "C-Programme", "D-EOT Claim", "Lists"]
 wb._sheets = [wb[n] for n in order]
 wb.save(OUT); print("saved", OUT)
