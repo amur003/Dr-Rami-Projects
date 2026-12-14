@@ -50,11 +50,11 @@ CATS = ["C01 Preliminaries, Demolition & Removal", "C02 Facade & External Claddi
         "C05 False Ceilings", "C06 Doors & Windows", "C07 Stairs", "C08 Mechanical - AC & Plumbing",
         "C09 Electrical & ELV (wiring, cameras, internet)", "C10 Fire & Civil Defence",
         "C11 FF&E & Bathroom Materials", "C12 Mock-up Rooms", "C13 Fees & Reimbursables",
-        "C14 Owner Alterations / Relocations"]
+        "C14 Owner Alterations / Relocations", "C15 Structure, Blockwork & Waterproofing (7th floor / roof)"]
 FLOORS = ["GF", "1F", "2F", "3F", "4F", "5F", "6F", "7F", "Above 7F / Roof", "Whole Building", "Separate Location", "Floor TBC"]
 AREAS = ["Guest Rooms", "Guest Bathrooms", "Corridor", "Whole Floor (rooms + corridor)", "Lobby & Reception",
          "Restaurant", "Kitchen", "Spa", "Gym", "Cafeteria", "Stairs & Lifts", "Facade / External", "BOH / Plant",
-         "Whole Building"]
+         "Penthouse", "Roof", "Public Toilets", "External Works", "Whole Building"]
 WF = "Whole Floor (rooms + corridor)"
 F16 = ["1F", "2F", "3F", "4F", "5F", "6F"]; G6 = ["GF"] + F16
 def split(fl, area): return [(x, area, 1 / len(fl)) for x in fl]
@@ -79,6 +79,17 @@ ALLOC = {
     "A-16": (2, [("GF", "Restaurant", 1)], "GF per Agreement scope cl.5 (restaurant & main kitchen listed under ground floor, confirmed by owner's QS)"),
     "A-17": (2, [("GF", "Lobby & Reception", 1)], "Entrance & corridor to lifts - assumed GF"),
     "A-18": (8, WB, "Floors not stated"),
+    "A7-1": (14, [("7F", "Penthouse", 1)], "7th floor statement 06/12/2026 - RCC frame (paid to sub-contractor registered with municipality)"),
+    "A7-2": (14, [("Above 7F / Roof", "Roof", 1)], "Roof screed & waterproofing incl. flood test - 10-yr warranty certificate required (Agreement p.4)"),
+    "A7-3": (2, [("Above 7F / Roof", "Roof", 1)], "Roof tiles - spec 30x30 white cement tiles on insulation (Agreement p.4)"),
+    "A7-4": (14, [("Above 7F / Roof", "Roof", 1)], "Roof parapet wall & plaster"),
+    "A7-5": (14, [("7F", "Penthouse", 1)], "Internal partitions - spec lightweight white Thermostone (Agreement p.4)"),
+    "A7-6": (14, [("7F", "Penthouse", 1)], "Waterproofing bathrooms & balconies - 10-yr warranty certificate required"),
+    "A7-7": (3, [("7F", "Penthouse", 1)], "Painting & false ceilings 7F - split C04/C05 if priced separately"),
+    "A7-8": (5, [("7F", "Penthouse", 1)], "Penthouse aluminium windows (Agreement cl.5 ر) - check no overlap with B-7"),
+    "A7-9": (2, [("7F", "Penthouse", 1)], "Porcelain floors & bathrooms 7F"),
+    "A7-10": (8, [("7F", "Penthouse", 1)], "Electrical & water incl. bathroom pipes, wiring, DBs & cables - split C08/C09 if priced separately"),
+    "A7-11": (6, [("Whole Building", "Stairs & Lifts", 1)], "Stair granite completion - check no overlap with B-10a (main staircase 71 m2)"),
     "B-1": (3, split(F16, "Corridor"), "Stated 6 floors - assumed 1F-6F; equal split (1,590 per floor)"),
     "B-2": (9, WB, "Floors not stated"),
     "B-3": (8, WB, "Floors not stated"),
@@ -102,8 +113,8 @@ def bd(col): return f"{QBD}!${col}${BD_FIRST}:${col}${BD_LAST}"
 # PART A - Works executed GF-6F (contractor statement 06/12/2026)
 # =====================================================================
 A = wb.active; A.title = "A-Works Executed"
-title(A, "PART A  -  WORKS EXECUTED, GROUND TO 6TH FLOOR  (itemised: previous / current / cumulative)",
-      "Source: contractor's statement 'بيان المبالغ المدفوعة للأعمال المنفذة - الطابق الأرضي الى الطابق السادس' dated 06/12/2026 (file 20261210181959.pdf), total 118,000 RO. "
+title(A, "PART A  -  WORKS EXECUTED, GROUND TO 6TH FLOOR (A-1 to A-18) AND 7TH FLOOR / PENTHOUSE (A7-1 to A7-11)  (itemised: previous / current / cumulative)",
+      "Sources: 7th floor - contractor's statement 'بيان المبالغ المدفوعة للأعمال المنفذة - الطابق السابع' dated 06/12/2026 (file '1. Detailed Statement...pdf'), total 49,060 RO.  GF-6F - contractor's statement 'بيان المبالغ المدفوعة للأعمال المنفذة - الطابق الأرضي الى الطابق السادس' dated 06/12/2026 (file 20261210181959.pdf), total 118,000 RO. "
       "The statement gives AMOUNTS ONLY - no contract / BOQ value per item. Enter the contract value (col D) here. Site progress (current %) is entered per FLOOR / AREA on the 'Floor-Room Breakdown' sheet and rolls up into col G. "
       "Yellow = consultant input.  Grey = formula.", "O")
 hA = [("No.", 5), ("Description (Arabic, as submitted)", 34), ("Description (English)", 34),
@@ -113,34 +124,45 @@ hA = [("No.", 5), ("Description (Arabic, as submitted)", 34), ("Description (Eng
       ("Notes from submission / QS flags", 36), ("Consultant Comments", 26), ("Category", 26), ("Floor/Area Allocation Check (must be 100%)", 11)]
 headers(A, 4, hA)
 itemsA = [
-    ("تغليف الواجهات", "Facade cladding", 31000, 24000, "Contractor note: paid 24,000 out of total 31,000 per the previous contractor. Contract value 31,000 taken from that note. Check against variation B-6 (additional cladding above 7th floor)."),
-    ("رفع الأنقاض من المبنى والمخلفات", "Removal of debris and waste from the building", None, 2300, ""),
-    ("عمل وتجهيز بورسلين من الطابق الأول إلى السادس للأعمال المتبقية سابقاً", "Supply & install porcelain, 1st-6th floor (previously outstanding works)", None, 3500, ""),
-    ("عمل وتجهيز سيراميك المطبخ (أرضيات وجدران) مع أعمال السباكة والكهرباء الجديدة", "Kitchen ceramic tiling (floors & walls) incl. new plumbing & electrical", None, 2800, ""),
-    ("أعمال تمديد الوايرات لجميع الغرف والممرات والطابق الأرضي", "Wiring to all rooms, corridors and ground floor", None, 2000, ""),
-    ("عمل وتجهيز بورسلين للطابق الأرضي", "Supply & install porcelain, ground floor", None, 1400, ""),
-    ("السقوف الثانوية من الطابق الأرضي إلى السادس، مع الغرف والممرات والمطبخ", "False ceilings GF-6F incl. rooms, corridors and kitchen", None, 16800, ""),
-    ("أصباغ أولية", "Primer / first-coat painting", None, 3000, ""),
-    ("مواد للحمامات", "Bathroom materials", None, 7000, "Materials only - verify delivered to site & stored (materials on site)."),
-    ("عمل وتجهيز أربع غرف نموذجية", "Construction & fit-out of four mock-up rooms", None, 7000, "Linked to EOT event D-1 (mock-up rejections). Confirm which mock-ups were contractor's scope vs owner-instructed."),
-    ("تجهيز أربعين باباً ضد الحريق", "Supply 40 fire-rated doors", None, 8000, "Supply only - check installation status & fire certificates."),
-    ("تجهيز 60 باب WPC للحمامات", "Supply 60 WPC bathroom doors", None, 4700, "Supply only - check installation status."),
-    ("تجهيز أسرّة وملحقاتها لثلاثة طوابق", "Supply beds & accessories for three floors", None, 16000, "FF&E - confirm whether in contractor's scope."),
-    ("إعادة تنظيم أنابيب المياه من الطابق الأول إلى السادس", "Re-routing of water pipes, 1st-6th floor", None, 2000, ""),
-    ("أعمال تغيير المسبح وتحويله إلى غرفة ثم إلى سبا", "Swimming pool converted to a room, then to a spa", None, 1500, "Owner change - linked to EOT event D-4 (spa relocation)."),
-    ("أعمال رخام للمطعم", "Marble works, restaurant", None, 3000, "Check no overlap with variation B-8 (waterjet marble, contractor-borne)."),
-    ("أعمال رخام للمدخل والممر المؤدي إلى المصاعد", "Marble works, entrance & corridor to lifts", None, 10000, "Check no overlap with variation B-8."),
-    ("اعمال و تجهيز الكاميرات و الانترنيت للفندق", "Cameras & internet installation for the hotel", None, 3000, "POSSIBLE DUPLICATION with variation B-9 (internet & cameras 1,800 + modems 1,200 = 3,000)."),
+    ("A-1", "تغليف الواجهات", "Facade cladding", 31000, 24000, "Contractor note: paid 24,000 out of total 31,000 per the previous contractor. Contract value 31,000 taken from that note. Check against variation B-6 (additional cladding above 7th floor)."),
+    ("A-2", "رفع الأنقاض من المبنى والمخلفات", "Removal of debris and waste from the building", None, 2300, ""),
+    ("A-3", "عمل وتجهيز بورسلين من الطابق الأول إلى السادس للأعمال المتبقية سابقاً", "Supply & install porcelain, 1st-6th floor (previously outstanding works)", None, 3500, ""),
+    ("A-4", "عمل وتجهيز سيراميك المطبخ (أرضيات وجدران) مع أعمال السباكة والكهرباء الجديدة", "Kitchen ceramic tiling (floors & walls) incl. new plumbing & electrical", None, 2800, ""),
+    ("A-5", "أعمال تمديد الوايرات لجميع الغرف والممرات والطابق الأرضي", "Wiring to all rooms, corridors and ground floor", None, 2000, ""),
+    ("A-6", "عمل وتجهيز بورسلين للطابق الأرضي", "Supply & install porcelain, ground floor", None, 1400, ""),
+    ("A-7", "السقوف الثانوية من الطابق الأرضي إلى السادس، مع الغرف والممرات والمطبخ", "False ceilings GF-6F incl. rooms, corridors and kitchen", None, 16800, ""),
+    ("A-8", "أصباغ أولية", "Primer / first-coat painting", None, 3000, ""),
+    ("A-9", "مواد للحمامات", "Bathroom materials", None, 7000, "Materials only - verify delivered to site & stored (materials on site)."),
+    ("A-10", "عمل وتجهيز أربع غرف نموذجية", "Construction & fit-out of four mock-up rooms", None, 7000, "Linked to EOT event D-1 (mock-up rejections). Confirm which mock-ups were contractor's scope vs owner-instructed."),
+    ("A-11", "تجهيز أربعين باباً ضد الحريق", "Supply 40 fire-rated doors", None, 8000, "Supply only - check installation status & fire certificates."),
+    ("A-12", "تجهيز 60 باب WPC للحمامات", "Supply 60 WPC bathroom doors", None, 4700, "Supply only - check installation status."),
+    ("A-13", "تجهيز أسرّة وملحقاتها لثلاثة طوابق", "Supply beds & accessories for three floors", None, 16000, "FF&E - confirm whether in contractor's scope."),
+    ("A-14", "إعادة تنظيم أنابيب المياه من الطابق الأول إلى السادس", "Re-routing of water pipes, 1st-6th floor", None, 2000, ""),
+    ("A-15", "أعمال تغيير المسبح وتحويله إلى غرفة ثم إلى سبا", "Swimming pool converted to a room, then to a spa", None, 1500, "Owner change - linked to EOT event D-4 (spa relocation)."),
+    ("A-16", "أعمال رخام للمطعم", "Marble works, restaurant", None, 3000, "Check no overlap with variation B-8 (waterjet marble, contractor-borne)."),
+    ("A-17", "أعمال رخام للمدخل والممر المؤدي إلى المصاعد", "Marble works, entrance & corridor to lifts", None, 10000, "Check no overlap with variation B-8."),
+    ("A-18", "اعمال و تجهيز الكاميرات و الانترنيت للفندق", "Cameras & internet installation for the hotel", None, 3000, "POSSIBLE DUPLICATION with variation B-9 (internet & cameras 1,800 + modems 1,200 = 3,000)."),
+    ("A7-1", "الهيكل الخرساني، مدفوع للمقاول الثانوي المسجل سابقاً لدى البلدية", "7F: RCC structure - paid to the sub-contractor previously registered with the municipality", None, 25000, "Agreement cl.5 ب (p.2): complete RCC frame of 7th floor. Spec p.4: concrete 35 N/mm2, steel 460 N/mm2 - obtain cube / steel test certificates."),
+    ("A7-2", "تعديل أرضية السطح (Screeding)، وتنفيذ العزل المائي مع إجراء الفحص", "7F/roof: roof screeding & waterproofing incl. testing", None, 2300, "Agreement p.4: 10-year waterproofing warranty certificate via specialist - obtain before certifying 100%."),
+    ("A7-3", "توريد وتركيب الكاشي من شركة النصر، شاملاً العمل", "7F/roof: supply & install roof tiles (Al Nasr), incl. labour", None, 2100, "Spec p.4: white cement tiles 30x30 with falls, over insulation."),
+    ("A7-4", "تنفيذ سور السطح مع أعمال البلاستر", "Roof parapet wall incl. plaster", None, 1200, ""),
+    ("A7-5", "توريد وتنفيذ الطابوق الأبيض مع البلاستر للقواطع الداخلية للطابق", "7F: supply & build white blockwork internal partitions incl. plaster", None, 4000, "Agreement cl.5 ب: lightweight blocks (spec p.4: white Thermostone)."),
+    ("A7-6", "أعمال العزل المائي للحمامات والبلكونات", "7F: waterproofing to bathrooms & balconies", None, 800, "10-year warranty certificate (Agreement p.4)."),
+    ("A7-7", "أعمال الصبغ والأسقف الثانوية", "7F: painting & false ceilings", None, 3700, ""),
+    ("A7-8", "توريد وتركيب الشبابيك", "7F: supply & install windows", None, 1700, "Agreement cl.5 ر (penthouse aluminium windows). CHECK OVERLAP with variation B-7 (windows 12,880)."),
+    ("A7-9", "توريد وتركيب البورسلين للأرضيات والحمامات", "7F: supply & install porcelain to floors & bathrooms", None, 4000, ""),
+    ("A7-10", "أعمال الكهرباء والمياه، وتشمل الأنابيب والإكسسوارات الخاصة بالحمامات وأسلاك الكهرباء ولوحات التوزيع والكابلات", "7F: electrical & water works incl. bathroom pipes & accessories, wiring, distribution boards & cables", None, 3700, "Agreement cl.5 ل: penthouse water & drainage lines."),
+    ("A7-11", "استكمال أعمال الدرج بالجرانيت", "Completion of staircase granite", None, 560, "CHECK OVERLAP with variation B-10a (main staircase 71 m2, shared 50/50)."),
 ]
 r0 = 5
-for i, (ar, en, val, prev, note) in enumerate(itemsA):
+for i, (ref, ar, en, val, prev, note) in enumerate(itemsA):
     r = r0 + i
-    vals = {1: f"A-{i+1}", 2: ar, 3: en, 4: val, 5: prev, 12: note}
+    vals = {1: ref, 2: ar, 3: en, 4: val, 5: prev, 12: note}
     for c, v in vals.items():
         A.cell(row=r, column=c, value=v)
     A[f"F{r}"] = f'=IF(D{r}>0,E{r}/D{r},"")'
     A[f"G{r}"] = f'=IF(D{r}>0,SUMIFS({bd("M")},{bd("B")},A{r})/D{r},"")'
-    A[f"N{r}"] = CATS[ALLOC[f"A-{i+1}"][0]]
+    A[f"N{r}"] = CATS[ALLOC[ref][0]]
     A[f"O{r}"] = f'=SUMIFS({bd("H")},{bd("B")},A{r})'
     A[f"H{r}"] = f'=IF(D{r}>0,N(G{r})*D{r},0)'
     A[f"I{r}"] = f'=IF(D{r}>0,F{r}+N(G{r}),"")'
@@ -169,9 +191,10 @@ for c in range(1, 14):
     cell = A.cell(row=tA, column=c); cell.font = f(True); cell.border = Border(top=Side(style="medium"), bottom=Side(style="double"))
 for c in "DEHJK": A[f"{c}{tA}"].number_format = RO
 for c in "FI": A[f"{c}{tA}"].number_format = PCT
-A[f"L{tA}"] = "Check: contractor's total = 118,000 RO"
+A[f"L{tA}"] = "Check: GF-6F statement (A-1 to A-18) = 118,000 RO; 7th floor statement (A7-1 to A7-11) = 49,060 RO"
 A[f"L{tA}"].font = f(i=True, s=8)
-A[f"M{tA}"] = f'=IF(E{tA}=118000,"OK - agrees","Differs from 118,000")'
+A[f"M{tA}"] = (f'=IF(AND(SUMIF(A{r0}:A{lastA},"A-*",E{r0}:E{lastA})=118000,SUMIF(A{r0}:A{lastA},"A7-*",E{r0}:E{lastA})=49060),'
+               f'"OK - both statements agree","Differs from 118,000 / 49,060")')
 A[f"M{tA}"].font = f(i=True, s=8)
 A[f"L{tA+1}"] = "Values-entered check: items with no contract value"
 A[f"L{tA+1}"].font = f(i=True, s=8)
@@ -406,7 +429,7 @@ for c, h in zip("BCDEFGH", ["Section", "Value (RO)", "Previous (RO)", "Current t
     S[f"{c}{r}"] = h; S[f"{c}{r}"].font = f(True, 9, "FFFFFF"); S[f"{c}{r}"].fill = fill(HDR); S[f"{c}{r}"].alignment = CT; S[f"{c}{r}"].border = BD
 S.row_dimensions[r].height = 30
 qa, qb = "'A-Works Executed'", "'B-Variations'"
-rows = [("Part A - Works executed GF-6F", f"={qa}!D{tA}", f"={qa}!E{tA}", f"={qa}!H{tA}", f"={qa}!J{tA}", f"={qa}!K{tA}"),
+rows = [("Part A - Works executed GF-6F + 7th floor", f"={qa}!D{tA}", f"={qa}!E{tA}", f"={qa}!H{tA}", f"={qa}!J{tA}", f"={qa}!K{tA}"),
         ("Part B - Variations (owner-payable, assessed)", f"={qb}!G{tB}", f"={qb}!H{tB}", f"={qb}!K{tB}", f"={qb}!M{tB}", f"={qb}!N{tB}")]
 for i, (lab, v, p, cu, cm, bal) in enumerate(rows):
     rr = 12 + i
@@ -465,6 +488,9 @@ flags = [
     "7. EOT letter states no days - request a time-impact analysis before any extension is assessed (Part D).",
     "8. Site progress is entered per floor / area / room on the Floor-Room Breakdown sheet. Lines marked 'Whole Building' or 'Floor TBC' need re-allocating to floors once measured.",
     "9. Guest rooms assumed 10 per floor on 1F-6F (101-110 ... 601-610) from the 60 WPC bathroom doors; corridors GF-6F, GF lobby, restaurant, kitchen, spa, gym, cafeteria and main staircase are tracked too - confirm on the Room Register.",
+    "10. 7th floor / penthouse statement (06/12/2026, 49,060 RO) is in Part A as A7-1 to A7-11. Check overlaps: A7-8 windows vs B-7; A7-11 stair granite vs B-10a.",
+    "11. Agreement MEF/A-029/2025: contract sum 200,000 RO; completion 30/05/2026; delay damages 1,000 RO/day; DLP 1 year; payment schedule replaced by an annex (obtain it). See 'Contract Scope Check'.",
+    "12. Conflicts with the Agreement: B-1 corridor wood cladding appears in payment stage 3 of the contract; B-10b automatic entrance door is marked owner's works. Several scope lines are not yet claimed (water tanks, heaters, light fittings, shower glass, external works).",
 ]
 for i, t in enumerate(flags):
     rr = 33 + i
@@ -514,6 +540,13 @@ NA = {"Room": {"Wall Cladding / Veneer", "Marble"},
       "Spa": {"Wall Cladding / Veneer"},
       "Gym": {"Wall Cladding / Veneer", "Marble"},
       "Cafeteria": {"Wall Cladding / Veneer", "Bathroom (tiling & fittings)"},
+      "Penthouse": set(),
+      "Roof": {"False Ceiling", "Wall Cladding / Veneer", "Marble", "Bathroom (tiling & fittings)", "Doors (WPC / fire / entrance)",
+               "AC (owner scope)", "Beds & FF&E", "Modem / ELV / CCTV", "Painting"},
+      "Toilets": {"Wall Cladding / Veneer", "Beds & FF&E", "AC (owner scope)", "Modem / ELV / CCTV"},
+      "External": {"False Ceiling", "Plumbing / Water Pipes", "Wall Cladding / Veneer", "Bathroom (tiling & fittings)",
+                   "AC (owner scope)", "Beds & FF&E", "Painting"},
+      "Pool": {"False Ceiling", "Wall Cladding / Veneer", "Marble", "Doors (WPC / fire / entrance)", "AC (owner scope)", "Beds & FF&E", "Painting"},
       "Stairs": {"False Ceiling", "Plumbing / Water Pipes", "Wall Cladding / Veneer", "Marble",
                  "Bathroom (tiling & fittings)", "AC (owner scope)", "Beds & FF&E"}}
 # common areas: (space id, floor, type, description, include)
@@ -526,7 +559,12 @@ COMMON = [("GF-LOB", "GF", "Lobby", "Entrance lobby & reception, corridor to lif
           ("KIT", "GF", "Kitchen", "Main kitchen - GF per Agreement scope cl.5 (confirmed); item A-4: ceramic floors & walls, new plumbing & electrical", 1),
           ("SPA", "Separate Location", "Spa", "Spa (former swimming pool, item A-15) - relocated by owner (EOT D-4); no floor in contract documents", 1),
           ("GYM", "Separate Location", "Gym", "Gym - relocated by owner (EOT event D-4); no floor in contract documents; no priced item yet", 1),
-          ("CAF", "Separate Location", "Cafeteria", "Cafeteria - relocated by owner (EOT event D-4); no floor in contract documents; no priced item yet", 1)] + [("", "", "", "Spare - define", 0)] * 3
+          ("CAF", "Separate Location", "Cafeteria", "Cafeteria - relocated by owner (EOT event D-4); no floor in contract documents; no priced item yet", 1),
+          ("7F-PH", "7F", "Penthouse", "7th floor penthouse - Agreement cl.5 ب/ر/ل; works statement 7F 06/12/2026 (A7-1 to A7-10)", 1),
+          ("RF-STR", "Roof", "Roof", "Roof & stair room - Agreement cl.5 ب; roof screed, waterproofing, tiles, parapet (A7-2 to A7-4)", 1),
+          ("GF-WC", "GF", "Toilets", "Reception public toilets - wall & floor tiling (Agreement cl.5 ج p.3); not yet claimed", 1),
+          ("EXT", "External", "External", "Entrance forecourt & external yard: entrance tiling, interlock, granite, entrance modification (Agreement cl.5 ج p.2, payment item 10)", 1),
+          ("POOL", "Separate Location", "Pool", "Swimming pool + Italian pump/filter (Agreement cl.5 ف, payment item 9) - pool converted to spa (A-15); set Include = 1 if a pool is retained", 0)] + [("", "", "", "Spare - define", 0)] * 3
 RR_FIRST, RR_LAST = 5, 5 + len(RFLOORS) - 1            # room register rows 5-11, total row 12
 CA_HDR = RR_LAST + 4                                    # common-area header row
 CA_FIRST = CA_HDR + 1
@@ -552,14 +590,15 @@ LINK = {"A-3": "Flooring / Tiling (porcelain, ceramic)", "A-5": "Wiring", "A-6":
         "A-14": "Plumbing / Water Pipes", "A-8": "Painting", "A-9": "Bathroom (tiling & fittings)",
         "A-12": "Doors (WPC / fire / entrance)", "A-17": "Marble", "B-1": "Wall Cladding / Veneer",
         "B-9b": "Modem / ELV / CCTV", "A-16": "Marble", "B-10a": "Flooring / Tiling (porcelain, ceramic)",
-        "A-4": "Flooring / Tiling (porcelain, ceramic)", "A-15": "All Trades"}
-ROOM_AREAS = ("Guest Rooms", "Guest Bathrooms", WF)
+        "A-4": "Flooring / Tiling (porcelain, ceramic)", "A-15": "All Trades",
+        "A7-7": "Painting", "A7-9": "Flooring / Tiling (porcelain, ceramic)", "A7-11": "Flooring / Tiling (porcelain, ceramic)"}
+ROOM_AREAS = ("Guest Rooms", "Guest Bathrooms", WF, "Penthouse")
 LINKFILL = fill("E2EFDA")
 def grp_formula(r):
     return (f'IF(OR(F{r}="Guest Rooms",F{r}="Guest Bathrooms"),"Rooms",IF(F{r}="Corridor","Corridor",'
             f'IF(F{r}="Lobby & Reception","Lobby",IF(F{r}="Restaurant","Restaurant",IF(F{r}="Stairs & Lifts","Stairs",'
             f'IF(F{r}="Kitchen","Kitchen",IF(F{r}="Spa","Spa",IF(F{r}="Gym","Gym",IF(F{r}="Cafeteria","Cafeteria",'
-            f'IF(F{r}="{WF}","Floor",""))))))))))')
+            f'IF(OR(F{r}="{WF}",F{r}="Penthouse"),"Floor",""))))))))))')
 E = wb.create_sheet(BDN)
 title(E, "FLOOR & ROOM BREAKDOWN  -  site progress entered per item / floor / area / room  (rolls up to Parts A & B)",
       "Each contract item is allocated to floors and areas (col H, must total 100% per item - checked on sheets A and B). Enter the site-verified CURRENT % per line in col L. "
@@ -602,7 +641,7 @@ for i in range(len(BD_ROWS) + BD_SPARE):
                             or ar_ in ("Restaurant", "Stairs & Lifts", "Kitchen", "Spa", "Gym", "Cafeteria")):
             E[f"S{r}"] = LINK[ref]; linked = True
             E[f"L{r}"] = f'=IF(ISNUMBER(T{r}),MAX(0,T{r}-N(K{r})),0)'
-        if fl in RFLOORS and ar_ in ROOM_AREAS:
+        if fl in RFLOORS and ar_ in ROOM_AREAS and ar_ != "Penthouse":
             E[f"G{r}"] = (f'=IFERROR(IF(INDEX({rr("B")},MATCH(E{r},{rr("A")},0))=0,"no rooms",'
                           f'INDEX({rr("C")},MATCH(E{r},{rr("A")},0))&"-"&INDEX({rr("D")},MATCH(E{r},{rr("A")},0))),"")'
                           + (f'&" + {fl}-COR"' if ar_ == WF else ""))
@@ -612,6 +651,10 @@ for i in range(len(BD_ROWS) + BD_SPARE):
             E[f"G{r}"] = f"{fl}-COR"
         elif fl == "GF" and ar_ == "Lobby & Reception":
             E[f"G{r}"] = "GF-LOB"
+        elif ar_ == "Penthouse":
+            E[f"G{r}"] = "7F-PH"
+        elif ar_ == "Roof":
+            E[f"G{r}"] = "RF-STR"
         elif ar_ == "Restaurant":
             E[f"G{r}"] = "RES"
         elif ar_ == "Stairs & Lifts":
@@ -659,7 +702,7 @@ E.add_data_validation(dvt); dvt.add(f"S{BD_FIRST}:S{BD_LAST}")
 RRs = wb.create_sheet(RRN)
 title(RRs, "ROOM & COMMON AREA REGISTER  -  spaces tracked, and average progress by floor / space group / trade",
       "Default: 10 guest rooms per floor on 1F-6F (101-110 ... 601-610 = 60 rooms), from the 60 WPC bathroom doors in item A-12 - CONFIRM ON SITE. "
-      "Common areas: GF lobby, GF corridor, one corridor per floor 1F-6F (7F corridor off), restaurant and kitchen (GF), spa, gym and cafeteria (Separate Location - relocated by owner, no floor in contract) and main staircase. Change counts / include flags here; the tracker and breakdown update automatically.",
+      "Common areas: GF lobby, GF corridor, one corridor per floor 1F-6F (7F corridor off), restaurant and kitchen (GF), spa, gym and cafeteria (Separate Location - relocated by owner, no floor in contract), main staircase, 7F penthouse, roof & stair room, GF reception toilets and external entrance / yard (from the Agreement scope; swimming pool row off). Change counts / include flags here; the tracker and breakdown update automatically.",
       L(4 + len(TRADES)))
 for ci, (h, w) in enumerate([("Floor", 16), ("No. of Guest Rooms (input)", 12), ("First Room No. (input)", 14),
                              ("Last Room No.", 30), ("Remarks", 12)], 1):
@@ -681,7 +724,7 @@ cnt = DataValidation(type="whole", operator="between", formula1="0", formula2=st
 cnt.error = f"0 to {SLOTS} rooms per floor (tracker has {SLOTS} slots per floor)"; RRs.add_data_validation(cnt)
 cnt.add(f"B{RR_FIRST}:B{RR_LAST}")
 # common areas register
-RRs[f"A{CA_HDR-1}"] = "COMMON AREAS TRACKED (corridors, lobby, restaurant, stairs, kitchen, spa, gym, cafeteria)"; RRs[f"A{CA_HDR-1}"].font = f(True, 10)
+RRs[f"A{CA_HDR-1}"] = "COMMON AREAS TRACKED (corridors, lobby, restaurant, stairs, kitchen, spa, gym, cafeteria, penthouse, roof, toilets, external, pool)"; RRs[f"A{CA_HDR-1}"].font = f(True, 10)
 for ci, h in enumerate(["Space ID", "Floor", "Type", "Description", "Include (1 = yes)"], 1):
     c = RRs.cell(row=CA_HDR, column=ci, value=h); c.font = f(True, 8, "FFFFFF"); c.fill = fill(HDR); c.alignment = CT; c.border = BD
 for i, (sid, fl, ty, desc, inc) in enumerate(COMMON):
@@ -689,14 +732,14 @@ for i, (sid, fl, ty, desc, inc) in enumerate(COMMON):
     for c, v in zip("ABCDE", (sid or None, fl or None, ty or None, desc, inc)):
         RRs[f"{c}{r}"] = v; RRs[f"{c}{r}"].border = BD; RRs[f"{c}{r}"].fill = INPUT
         RRs[f"{c}{r}"].font = f(c="0000FF" if sid else "000000")
-ty_dv = DataValidation(type="list", formula1='"Corridor,Lobby,Restaurant,Stairs,Kitchen,Spa,Gym,Cafeteria"', allow_blank=True); RRs.add_data_validation(ty_dv)
+ty_dv = DataValidation(type="list", formula1='"Corridor,Lobby,Restaurant,Stairs,Kitchen,Spa,Gym,Cafeteria,Penthouse,Roof,Toilets,External,Pool"', allow_blank=True); RRs.add_data_validation(ty_dv)
 ty_dv.add(f"C{CA_FIRST}:C{CA_LAST}")
-fl_dv = DataValidation(type="list", formula1='"' + ",".join(AFLOORS + ["All floors", "Separate Location", "TBC"]) + '"', allow_blank=True); RRs.add_data_validation(fl_dv)
+fl_dv = DataValidation(type="list", formula1='"' + ",".join(AFLOORS + ["Roof", "External", "All floors", "Separate Location", "TBC"]) + '"', allow_blank=True); RRs.add_data_validation(fl_dv)
 fl_dv.add(f"B{CA_FIRST}:B{CA_LAST}")
 inc_dv = DataValidation(type="list", formula1='"1,0"', allow_blank=False); RRs.add_data_validation(inc_dv)
 inc_dv.add(f"E{CA_FIRST}:E{CA_LAST}")
 # averages table: key | floor | group | trades... | all trades
-RRs[f"A{AV_HDR-1}"] = "AVERAGE % COMPLETE BY FLOOR / SPACE GROUP / TRADE  (blank = 0%; 'n/a' cells excluded).  Floor = rooms + corridor + lobby on that floor"
+RRs[f"A{AV_HDR-1}"] = "AVERAGE % COMPLETE BY FLOOR / SPACE GROUP / TRADE  (blank = 0%; 'n/a' cells excluded).  Floor = rooms + corridor + lobby (+ penthouse on 7F) on that floor"
 RRs[f"A{AV_HDR-1}"].font = f(True, 10)
 for ci, h in enumerate(["Key", "Floor", "Group"] + TRADES + ["All Trades"], 1):
     c = RRs.cell(row=AV_HDR, column=ci, value=h); c.font = f(True, 8, "FFFFFF"); c.fill = fill(HDR); c.alignment = CT; c.border = BD
@@ -710,7 +753,7 @@ for i, (fl, g) in enumerate(AV_KEYS):
     if fl != "Whole Building": crit.append(f'{rt("A")},"{fl}"')
     # "Floor" = rooms + corridor + lobby only (restaurant / kitchen etc. on that floor are tracked in their own groups)
     if g != "Floor": crit.append(f'{rt("B")},"{GTYPE[g]}"')
-    elif fl != "Whole Building": crit.append(f'{rt("B")},{{"Room","Corridor","Lobby"}}')
+    elif fl != "Whole Building": crit.append(f'{rt("B")},{{"Room","Corridor","Lobby","Penthouse"}}')
     cr = ",".join(crit)
     for j in range(len(TRADES)):
         tc = L(TC0 + j)
@@ -867,6 +910,159 @@ setup(CSM)
 ASM, tAr = summary_sheet("Area Summary", "AREA / ROOM-TYPE VALUATION SUMMARY", "F", AREAS, "Area / Room Type")
 setup(ASM)
 
+# =====================================================================
+# CONTRACT SCOPE CHECK  (Agreement MEF/A-029/2025 vs this workbook)
+# =====================================================================
+K = wb.create_sheet("Contract Scope Check")
+title(K, "CONTRACT SCOPE CHECK  -  Agreement for Maintenance Works & Fit-out (MEF/A-029/2025) vs items tracked in this workbook",
+      "Source: 'Agreement for Maintenance Works and Fit-out.pdf' (7 pages, signed 22/12/2025). Each line of the scope of works (cl.5), the 7th floor and general specifications and the payment schedule is mapped to the workbook item(s) that value it. "
+      "Status: Covered / Partly / Not yet claimed / Owner's works / Conflict / Document required. Yellow = consultant may update.", "J")
+K.row_dimensions[2].height = 40
+# ---- contract terms ----
+K["A4"] = "CONTRACT TERMS"; K["A4"].font = f(True, 11)
+terms = [
+    ("Agreement ref. / date", "MEF/A-029/2025 dated 20/12/2025; signed Monday 22/12/2025", "p.1"),
+    ("Parties", "Owner: Ali Sulaiman Ali Rashid Al Shibli. Contractor: Mayadeen Engineering Trading & Contracting LLC (CR 1381376), signed by Zainab Hussein Al Saadi. Guarantor: Hussein Abdyaseen Al Saadi", "p.1"),
+    ("Works", "Maintenance, fit-out & renovation of the hotel at Bousher - Al Ghubra North, and addition of a 7th floor", "p.1 preamble"),
+    ("Contract sum (RO)", 200000, "p.6 payment schedule total"),
+    ("Duration", "142 days from receipt of the first payment", "cl.2a p.1"),
+    ("Contract completion date", date(2026, 5, 30), "cl.2a p.1 - 30/04/2026 struck out, 30/05/2026 handwritten & initialled"),
+    ("Delay damages (RO per day)", 1000, "cl.2b p.1"),
+    ("Approvals of materials / technical issues", "Within 3 days; owner delay beyond 3 days is not the contractor's responsibility", "cl.2c p.1-2"),
+    ("Defects liability period", "1 year after completion of all works and handover", "cl.3 p.2"),
+    ("Owner's obligations / works", "Pay per payment schedule after each stage; AC works; fire fighting works; government approvals & fees (water & electricity connections)", "cl.4 p.2; p.4; p.6"),
+    ("Payment schedule", "10 stages, total 200,000 RO, no amount per stage. Struck through by hand: 'payments to be set by annex' - OBTAIN THE ANNEX", "p.6"),
+    ("Payment security", "Contractor to give the owner a personal guarantee cheque against each payment received", "cl.8 p.7"),
+    ("Variations", "Additional works requested by the owner to be priced by agreement between contractor and owner", "p.6"),
+]
+for i, (k, v, src) in enumerate(terms):
+    r = 5 + i
+    K[f"A{r}"] = k; K[f"B{r}"] = v; K[f"E{r}"] = src
+    K.merge_cells(f"B{r}:D{r}")
+    K[f"A{r}"].font = f(True); K[f"B{r}"].font = f(c="0000FF"); K[f"E{r}"].font = f(i=True, s=8)
+    K[f"B{r}"].alignment = WR; K[f"A{r}"].alignment = WR
+    for c in "ABCDE": K[f"{c}{r}"].border = BD
+    if isinstance(v, date): K[f"B{r}"].number_format = "dd/mm/yyyy"
+    if isinstance(v, (int, float)): K[f"B{r}"].number_format = RO
+    K.row_dimensions[r].height = 26
+TR = {k: 5 + i for i, (k, _, _) in enumerate(terms)}
+r = 5 + len(terms) + 1
+K[f"A{r}"] = "CONTRACT POSITION (calculated)"; K[f"A{r}"].font = f(True, 11)
+calc = [
+    ("Paid to date per contractor - Part A (GF-6F + 7th floor)", f"={qa}!E{tA}", RO),
+    ("Paid to date per contractor - Part B variations", f"={qb}!H{tB}", RO),
+    ("Part A paid as % of contract sum", f"=IF(B{TR['Contract sum (RO)']}>0,B{r+1}/B{TR['Contract sum (RO)']},\"\")", PCT),
+    ("Contract sum less Part A paid (RO)", f"=B{TR['Contract sum (RO)']}-B{r+1}", RO),
+    ("Days past contract completion at valuation date", f"=MAX(0,{VD}-B{TR['Contract completion date']})", '0'),
+    ("Contractor's programme completion (Part C, C-6 finish)", "='C-Programme'!E10", "dd/mm/yyyy"),
+    ("Days past contract completion at programme completion", f"=MAX(0,B{r+6}-B{TR['Contract completion date']})", '0'),
+    ("Delay damages exposure at programme completion, before any EOT (RO)", f"=B{r+7}*B{TR['Delay damages (RO per day)']}", RO),
+]
+for i, (k, fm, nf) in enumerate(calc):
+    rr = r + 1 + i
+    K[f"A{rr}"] = k; K[f"B{rr}"] = fm; K[f"B{rr}"].number_format = nf
+    K[f"A{rr}"].font = f(); K[f"B{rr}"].font = f(True); K[f"B{rr}"].fill = CALC
+    for c in "AB": K[f"{c}{rr}"].border = BD
+K[f"C{r+8}"] = "Subject to EOT assessment (Part D) - not a deduction until assessed. The Agreement states no cap on delay damages - check the annex."; K[f"C{r+8}"].font = f(i=True, s=8, c="C00000")
+# ---- scope mapping ----
+h0 = r + len(calc) + 3
+K[f"A{h0-1}"] = "SCOPE OF WORKS MAPPING"; K[f"A{h0-1}"].font = f(True, 11)
+hK = [("Agreement Section", 22), ("Description (Arabic, per Agreement)", 40), ("Description (English)", 40), ("Location", 14),
+      ("Page", 6), ("By", 10), ("Workbook Item(s)", 16), ("Paid to Date on Item(s) per Contractor (RO)", 13), ("Status", 15), ("QS Comment", 50)]
+for ci, (hh, w) in enumerate(hK, 1):
+    c = K.cell(row=h0, column=ci, value=hh); c.font = f(True, 8, "FFFFFF"); c.fill = fill(HDR); c.alignment = CT; c.border = BD
+    K.column_dimensions[L(ci)].width = w
+K.row_dimensions[h0].height = 36
+SC_ = [
+ ("5أ Civil - GF reception & lobby", "من الأعمال المتبقية من الجبس", "Remaining gypsum (false ceiling) works", "GF lobby", "p.2", "Contractor", "A-7", "Covered", ""),
+ ("5أ Civil - GF reception & lobby", "بلاط جديد للاستقبال", "New floor tiles to reception", "GF lobby", "p.2", "Contractor", "A-6, A-17", "Covered", ""),
+ ("5أ Civil - restaurant & main kitchen", "أعمال الجبس", "Gypsum works", "GF", "p.2", "Contractor", "A-7", "Partly", "A-7 names the kitchen but not the restaurant - confirm restaurant ceiling is included."),
+ ("5أ Civil - restaurant & main kitchen", "بلاط جديد للمطبخ والمطعم", "New tiles to kitchen & restaurant", "GF", "p.2", "Contractor", "A-4, A-16", "Covered", ""),
+ ("5أ Civil - 1st to 6th floor", "اكمال أعمال متبقية من الجبس", "Complete remaining gypsum works", "1F-6F", "p.2", "Contractor", "A-7", "Covered", ""),
+ ("5ب 7th floor + stair room", "الهيكل الخرساني كاملا للطابق السابع", "Complete RCC structure of 7th floor", "7F", "p.2", "Contractor", "A7-1", "Covered", "Added from the 7th floor statement. Obtain concrete cube & steel certificates (spec p.4)."),
+ ("5ب 7th floor + stair room", "اعمال الطابوق (الطابوق خفيف الوزن)", "Blockwork (lightweight blocks)", "7F", "p.2", "Contractor", "A7-5", "Covered", ""),
+ ("5ب 7th floor + stair room", "أعمال الجبس", "Gypsum works", "7F", "p.2", "Contractor", "A7-7", "Covered", ""),
+ ("5ب 7th floor + stair room", "الأعمال المتبقية", "Remaining works (7th floor & stair room)", "7F / roof", "p.2", "Contractor", "A7-2 to A7-10", "Partly", "Stair room on roof not itemised in the 7F statement - check on site."),
+ ("5ج Tiling - GF", "توريد وتركيب بلاط الجدران في منطقة GF (التصميم حسب موافقة الطرف الأول)", "Wall tiles in GF area (design per owner)", "GF", "p.2", "Contractor", "A-4", "Partly", "Handwritten '?' and note on scan (appears to limit to kitchen) - confirm extent."),
+ ("5ج Tiling - GF", "توريد و تركيب البلاط في اللوبي", "Floor tiles to lobby", "GF lobby", "p.2", "Contractor", "A-6", "Covered", ""),
+ ("5ج Tiling - GF", "توريد وتركيب بلاط منطقة المدخل (الخارجية)", "Tiles to external entrance area", "External", "p.2", "Contractor", "-", "Not yet claimed", "Tracked as space EXT on the Room Register."),
+ ("5ج Tiling - GF", "توريد وتركيب الانترلوك في الساحة الخارجية للفندق بالكامل", "Interlock paving to the whole external yard", "External", "p.2", "Contractor", "-", "Not yet claimed", "Handwritten 'installation only' - owner supplies interlock? Confirm."),
+ ("5ج Tiling - GF", "توريد وتركيب لجرانيت مدخل الفندق", "Granite to hotel entrance", "External", "p.2", "Contractor", "A-17", "Partly", "A-17 is MARBLE to entrance & corridor to lifts - confirm whether granite to the external entrance is separate."),
+ ("5ج Tiling - GF", "توريد وتركيب بلاط الجدران والأرضيات في مراحاض الاستقبال", "Wall & floor tiles to reception toilets", "GF", "p.3", "Contractor", "-", "Not yet claimed", "Tracked as space GF-WC."),
+ ("5ج Tiling - restaurant & kitchen", "أعمال تبليط الأرضيات (التصميم حسب موافقة الطرف الأول)", "Floor tiling (design per owner)", "GF", "p.3", "Contractor", "A-4, A-16", "Covered", ""),
+ ("5ج Tiling - restaurant & kitchen", "أعمال تبليط الجدران بنسبة", "Wall tiling (partial)", "GF", "p.3", "Contractor", "A-4", "Covered", ""),
+ ("5ج Tiling - 1st to 6th floor", "أعمال التبليط المتبقية (بما في ذلك الفواصل والحواشي)", "Remaining tiling incl. joints & skirting", "1F-6F", "p.3", "Contractor", "A-3", "Covered", ""),
+ ("5ج Tiling - 7th floor", "أعمال بلاط تجهيز و تركيب", "Tiling supply & install", "7F", "p.3", "Contractor", "A7-9", "Covered", ""),
+ ("5د Painting", "أعمال إعادة الطلاء الداخلية للغرف جوتن والممرات بديل الخشب", "Repaint rooms (Jotun) and corridors - handwritten 'in lieu of wood'", "1F-6F", "p.3", "Contractor", "A-8", "Partly", "Only primer claimed (A-8). Handwriting links corridor paint to the wood alternative - see B-1."),
+ ("5د Painting", "درابزين الدرج (صبغ بودر) أعمال إعادة الطلاء (العمل المتبقي)", "Stair balustrade powder coating / repaint (remaining)", "Stairs", "p.3", "Contractor", "-", "Not yet claimed", ""),
+ ("5ذ Doors & windows", "توريد وتركيب أبواب غرف الفندق (الحجم والتشطيب بنفس حجم غرفة النماذج الأولية)", "Supply & install hotel room doors (as mock-up)", "1F-6F", "p.3", "Contractor", "A-11, A-12", "Partly", "Claims are supply only (40 fire doors, 60 WPC bathroom doors) - installation not yet claimed."),
+ ("5ر Glass & aluminium (7F works)", "توريد وتركيب الحواجز الزجاجية في الحمامات غرف الفنادق", "Glass shower partitions in room bathrooms", "Rooms", "p.3", "Contractor", "-", "Not yet claimed", ""),
+ ("5ر Glass & aluminium (7F works)", "توريد وتركيب نوافذ الألمنيوم للبنتهاوس", "Aluminium windows to penthouse", "7F", "p.3", "Contractor", "A7-8, B-7", "Covered", "Possible overlap: A7-8 windows 1,700 vs B-7 windows (incl. additional windows 1,080)."),
+ ("5ر Glass & aluminium (7F works)", "توريد وتركيب نافذة زجاجية بالقرب من منطقة المصعد المجاورة للمطعم", "Glazed window near lift area adjacent to restaurant", "GF", "p.3", "Contractor", "B-7?", "Partly", "Confirm whether included in B-7."),
+ ("5ز Accessories / FF&E", "تجهيز وتركيب جميع غرف الفندق (حسب التصميم وموافقة الطرف الأول) بمواصفات خمس نجوم", "Fit-out of all hotel rooms, 5-star, per owner design", "Rooms", "p.3", "Contractor", "A-10, C-4, C-6", "Partly", "Progress tracked per room on the Room Tracker."),
+ ("5ز Accessories / FF&E", "تأثيث جميع غرف الفندق ... مع تجهز الفرش وأدوات الاستحمام كلا بطقمين", "Furnish all rooms incl. mattresses & bathroom accessories, 2 sets each, 5-star", "Rooms", "p.3", "Contractor", "A-13", "Partly", "A-13 = beds for THREE floors only - remaining floors (and 7F) not yet claimed."),
+ ("5ف MEP - mechanical", "تركيب آلية لمدخل الباب الرئيسي بما في ذلك جميع الملحقات", "Automatic main entrance door incl. accessories", "GF", "p.3", "Owner", "B-10b", "Conflict", "Agreement marks this OWNER'S WORKS (red margin note), yet B-10b claims it as a variation - pay only if the owner instructed the contractor to supply it."),
+ ("5ف MEP - mechanical", "توريد وتركيب آلية المسبح بما في ذلك جميع الإكسسوارات", "Pool machinery incl. accessories", "Pool", "p.3", "Contractor", "-", "Not yet claimed", "Handwritten: only if the pool is agreed. Pool converted to spa (A-15) - confirm omission & credit."),
+ ("5ق Electrical", "تجهيزات الإضاءة التوريد والتركيب (من العمل المتبقي)", "Light fittings supply & install (remaining)", "All", "p.3", "Contractor", "-", "Not yet claimed", "A-5 is wiring only."),
+ ("5ق Electrical", "التوريد والتركيب لمفاتيح الانارة (العمل المتبقي بنسبة)", "Light switches (remaining, partial)", "All", "p.3", "Contractor", "-", "Not yet claimed", ""),
+ ("5ق Sanitary", "تجهيز و تركيب المواد الصحية بالكامل (نفس العلامة في غرفة النموذج الأولية)", "Sanitary ware complete (same brand as mock-up)", "Rooms", "p.3", "Contractor", "A-9", "Partly", "A-9 is materials only - installation not yet claimed."),
+ ("5ل Plumbing & drainage", "جميع أعمال خط المياه والصرف حتى الطابق السادس ... (من الأعمال المتبقية)", "All water & drainage lines up to 6F incl. fittings & testing (remaining)", "1F-6F", "p.4", "Contractor", "A-14", "Covered", ""),
+ ("5ل Plumbing & drainage", "جميع أعمال خط المياه والصرف الصحي للبنتهاوس", "Water & drainage lines to penthouse", "7F", "p.4", "Contractor", "A7-10", "Covered", ""),
+ ("5ل Plumbing & drainage", "جميع التوصيلات بخزان المياه وتجهيز خزان سعة 600 جالون لكل طابق", "Water tank connections + 600-gallon tank per floor", "Each floor", "p.4", "Contractor", "-", "Not yet claimed", ""),
+ ("5 AC", "التكييف - تجهيز و تركيب المكيفات للفندق", "Air-conditioning", "All", "p.4", "Owner", "B-3, B-4", "Owner's works", "B-3 / B-4 are claimed as variations - consistent only if the owner instructed the contractor."),
+ ("5 Fire fighting", "مكافحة الحرائق (العمل المتبقي)", "Fire fighting (remaining)", "All", "p.4; cl.4ج", "Owner", "B-2", "Owner's works", "B-2 civil defence works claimed as a variation - consistent only if instructed."),
+ ("5 General", "يلتزم المقاول بتنفيذ جميع الاعمال بنسبة 100% وتسليم الفندق جاهزا للاستخدام", "Contractor to complete 100% and hand over the hotel ready for use", "All", "p.4", "Contractor", "Part C", "Covered", "Programme completion vs contract date - see contract position above."),
+ ("7F spec - concrete / steel", "خرسانة 35 نيوتن/مم2؛ الحديد 460 نيوتن/مم2", "Concrete 35 N/mm2; reinforcement 460 N/mm2", "7F", "p.4", "Contractor", "A7-1", "Document required", "Cube test & mill certificates."),
+ ("7F spec - blocks", "جميع الطابوق المستعمل خفيف الوزن ثرمستون أبيض", "Lightweight white Thermostone blocks", "7F", "p.4", "Contractor", "A7-5", "Covered", ""),
+ ("7F spec - waterproofing", "يجب أن يتم ذلك مع تقديم شهادة ضمان لمدة 10 سنوات", "Waterproofing with 10-year warranty certificate (specialist)", "7F / roof", "p.4", "Contractor", "A7-2, A7-6", "Document required", "Hold 100% certification until the warranty is received."),
+ ("7F spec - roof tiles", "بلاط إسمنت أبيض مقاس 30*30 ... وتحت البلاط عازل للحرارة", "White cement roof tiles 30x30 over thermal insulation", "Roof", "p.4", "Contractor", "A7-3", "Covered", ""),
+ ("General spec - water heaters", "توريد وتركيب سخان المياه \"هوتكس\" لكل طابق", "Hotex water heater per floor", "Each floor", "p.6", "Contractor", "-", "Not yet claimed", ""),
+ ("General spec - corridor lighting", "توفير الاناره كما موضح في النموذج مع اناره للممرات ليد", "Lighting per mock-up, LED corridor lighting", "Corridors", "p.6", "Contractor", "-", "Not yet claimed", "Combine with light fittings line above."),
+ ("General spec - pool", "بلاط المسبح؛ ماكينة ومضخة المسبح ستكون من ماركة إيطالية", "Pool tiles; Italian pool pump & filter", "Pool", "p.5-6", "Contractor", "-", "Not yet claimed", "See pool machinery line."),
+ ("General spec - paint", "جميع الطلاء الداخلي والخارجي يستخدم اصباغ جوتن فينو ماستك", "All interior & exterior paint Jotun Fenomastic", "All", "p.5", "Contractor", "A-8, A7-7", "Partly", ""),
+ ("General spec - windows", "وحدة ثابتة / منزلقة بإطار ألمنيوم ... زجاج مزدوج", "Aluminium fixed/sliding windows, double glazed", "All", "p.5", "Contractor", "B-7, A7-8", "Covered", ""),
+ ("General spec - approvals & fees", "جميع الموافقات الحكومية وجميع رسوم الحكومة للمياه والكهرباء", "All government approvals & fees for water & electricity", "-", "p.6", "Owner", "B-5", "Owner's works", "B-5 reimbursable fees - consistent with owner's obligation."),
+ ("Payment schedule item 3", "عند الانتهاء من السقوف الثانوية ... مع التغليف لجدران الممرات بالخشب بنفس مواصفات فندق كراون بلازا", "On completion of false ceilings 1F-6F with WOOD cladding to corridor walls, Crowne Plaza spec", "1F-6F", "p.6", "Contractor", "B-1", "Conflict", "Wood cladding to corridors is described in the contract stages, yet B-1 claims oak veneer as a variation from 'Chinese sheet'. Check the payment annex & the agreed corridor spec before certifying B-1."),
+ ("Payment schedule item 8", "بدء اعمال الطابق الارضي منطقة الاستقبال المشابه لتصميم فندق إلياس", "GF reception similar to Elias hotel design", "GF lobby", "p.6", "Contractor", "A-6, A-17", "Covered", ""),
+ ("Payment schedule item 9", "اعمال بركة السباحة", "Swimming pool works", "Pool", "p.6", "Contractor", "A-15", "Partly", "Pool converted to room then spa - agree omission / substitution value."),
+ ("Payment schedule item 10", "الاعمال الخارجيه ماربل وكرانيت وتعديل المدخل", "External works - marble, granite & entrance modification", "External", "p.6", "Contractor", "A-17", "Partly", "External works not separately claimed; see space EXT."),
+]
+def paid_formula(refs, rr):
+    parts = []
+    for ref in [x.strip() for x in refs.replace("?", "").split(",")]:
+        if ref.startswith("A"):
+            if " to " in ref: continue
+            parts.append(f'SUMIF({qa}!$A${r0}:$A${lastA},"{ref}",{qa}!$E${r0}:$E${lastA})')
+        elif ref.startswith("B-"):
+            parts.append(f'SUMIF({qb}!$A${r0B}:$A${lastB},"{ref}",{qb}!$H${r0B}:$H${lastB})')
+    return "=" + "+".join(parts) if parts else None
+STAT = {"Covered": ("C6EFCE", "006100"), "Partly": ("FFEB9C", "9C5700"), "Not yet claimed": ("FFC7CE", "9C0006"),
+        "Conflict": ("FF0000", "FFFFFF"), "Owner's works": ("DDEBF7", "1F3864"), "Document required": ("FFEB9C", "9C5700")}
+for i, row in enumerate(SC_):
+    rr = h0 + 1 + i
+    sec, ar, en, loc, pg, by, refs, st, cm = row
+    for c, v in zip("ABCDEFGIJ", (sec, ar, en, loc, pg, by, refs, st, cm)):
+        K[f"{c}{rr}"] = v
+    pf = paid_formula(refs, rr)
+    if pf: K[f"H{rr}"] = pf
+    for c in "ABCDEFGHIJ":
+        K[f"{c}{rr}"].border = BD; K[f"{c}{rr}"].font = f(); K[f"{c}{rr}"].alignment = WR
+    K[f"B{rr}"].alignment = AR; K[f"H{rr}"].number_format = RO; K[f"H{rr}"].fill = CALC
+    for c in "IJ": K[f"{c}{rr}"].fill = INPUT
+    K.row_dimensions[rr].height = 40
+SC_FIRST, SC_LAST = h0 + 1, h0 + len(SC_)
+for st, (bg, fg) in STAT.items():
+    K.conditional_formatting.add(f"I{SC_FIRST}:I{SC_LAST}", FormulaRule(formula=[f'I{SC_FIRST}="{st}"'], fill=fill(bg), font=Font(color=fg, bold=st == "Conflict")))
+sdv = DataValidation(type="list", formula1='"' + ",".join(STAT) + '"', allow_blank=True); K.add_data_validation(sdv); sdv.add(f"I{SC_FIRST}:I{SC_LAST}")
+rs = SC_LAST + 2
+K[f"A{rs}"] = "STATUS COUNT"; K[f"A{rs}"].font = f(True)
+for j, st in enumerate(STAT):
+    K[f"A{rs+1+j}"] = st; K[f"B{rs+1+j}"] = f'=COUNTIF(I{SC_FIRST}:I{SC_LAST},A{rs+1+j})'
+    for c in "AB": K[f"{c}{rs+1+j}"].border = BD; K[f"{c}{rs+1+j}"].font = f()
+K.freeze_panes = f"A{SC_FIRST}"
+K.sheet_properties.tabColor = "C00000"
+setup(K)
+
 # reconciliation on Summary
 S["B31"] = "Check: Floor-Room Breakdown cumulative = Parts A + B cumulative"
 S["C31"] = f"={QBD}!O{tE}"; S["D31"] = '=IF(ROUND(C31-F14,3)=0,"OK - reconciles","DIFFERENCE - check allocations = 100%")'
@@ -876,6 +1072,6 @@ for ws, col in ((S, NAVY), (A, "548235"), (B, "C65911"), (Cs, "7030A0"), (D, "C0
     ws.sheet_properties.tabColor = col
 FSM.sheet_properties.tabColor = "0070C0"; CSM.sheet_properties.tabColor = "0070C0"; ASM.sheet_properties.tabColor = "0070C0"
 E.sheet_properties.tabColor = "FFC000"
-order = ["Summary", "Floor Summary", "Category Summary", "Area Summary", BDN, RTN, RRN, "A-Works Executed", "B-Variations", "C-Programme", "D-EOT Claim", "Lists"]
+order = ["Summary", "Contract Scope Check", "Floor Summary", "Category Summary", "Area Summary", BDN, RTN, RRN, "A-Works Executed", "B-Variations", "C-Programme", "D-EOT Claim", "Lists"]
 wb._sheets = [wb[n] for n in order]
 wb.save(OUT); print("saved", OUT)
