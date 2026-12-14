@@ -51,7 +51,7 @@ CATS = ["C01 Preliminaries, Demolition & Removal", "C02 Facade & External Claddi
         "C09 Electrical & ELV (wiring, cameras, internet)", "C10 Fire & Civil Defence",
         "C11 FF&E & Bathroom Materials", "C12 Mock-up Rooms", "C13 Fees & Reimbursables",
         "C14 Owner Alterations / Relocations"]
-FLOORS = ["GF", "1F", "2F", "3F", "4F", "5F", "6F", "7F", "Above 7F / Roof", "Whole Building", "Floor TBC"]
+FLOORS = ["GF", "1F", "2F", "3F", "4F", "5F", "6F", "7F", "Above 7F / Roof", "Whole Building", "Separate Location", "Floor TBC"]
 AREAS = ["Guest Rooms", "Guest Bathrooms", "Corridor", "Whole Floor (rooms + corridor)", "Lobby & Reception",
          "Restaurant", "Kitchen", "Spa", "Gym", "Cafeteria", "Stairs & Lifts", "Facade / External", "BOH / Plant",
          "Whole Building"]
@@ -75,7 +75,7 @@ ALLOC = {
     "A-12": (5, [("Whole Building", "Guest Bathrooms", 1)], "60 WPC doors - split by floor once locations known"),
     "A-13": (10, [("Floor TBC", "Guest Rooms", 1)], "Beds for 'three floors' - floors not named"),
     "A-14": (7, split(F16, WF), "Stated 1st-6th floor; equal split"),
-    "A-15": (13, [("Floor TBC", "Spa", 1)], "Pool -> room -> spa"),
+    "A-15": (13, [("Separate Location", "Spa", 1)], "Pool -> room -> spa. Spa relocated by owner (EOT D-4) - no floor in contract documents; held as a separate location"),
     "A-16": (2, [("GF", "Restaurant", 1)], "GF per Agreement scope cl.5 (restaurant & main kitchen listed under ground floor, confirmed by owner's QS)"),
     "A-17": (2, [("GF", "Lobby & Reception", 1)], "Entrance & corridor to lifts - assumed GF"),
     "A-18": (8, WB, "Floors not stated"),
@@ -524,9 +524,9 @@ COMMON = [("GF-LOB", "GF", "Lobby", "Entrance lobby & reception, corridor to lif
           ("RES", "GF", "Restaurant", "Restaurant / breakfast room - GF per Agreement scope cl.5 (confirmed)", 1),
           ("STR-01", "All floors", "Stairs", "Main staircase (71 m2 replacement, item B-10a)", 1),
           ("KIT", "GF", "Kitchen", "Main kitchen - GF per Agreement scope cl.5 (confirmed); item A-4: ceramic floors & walls, new plumbing & electrical", 1),
-          ("SPA", "TBC", "Spa", "Spa (former swimming pool, item A-15) - floor not stated", 1),
-          ("GYM", "TBC", "Gym", "Gym - relocated by owner (EOT event D-4); floor not stated; no priced item yet", 1),
-          ("CAF", "TBC", "Cafeteria", "Cafeteria - relocated by owner (EOT event D-4); floor not stated; no priced item yet", 1)] + [("", "", "", "Spare - define", 0)] * 3
+          ("SPA", "Separate Location", "Spa", "Spa (former swimming pool, item A-15) - relocated by owner (EOT D-4); no floor in contract documents", 1),
+          ("GYM", "Separate Location", "Gym", "Gym - relocated by owner (EOT event D-4); no floor in contract documents; no priced item yet", 1),
+          ("CAF", "Separate Location", "Cafeteria", "Cafeteria - relocated by owner (EOT event D-4); no floor in contract documents; no priced item yet", 1)] + [("", "", "", "Spare - define", 0)] * 3
 RR_FIRST, RR_LAST = 5, 5 + len(RFLOORS) - 1            # room register rows 5-11, total row 12
 CA_HDR = RR_LAST + 4                                    # common-area header row
 CA_FIRST = CA_HDR + 1
@@ -659,7 +659,7 @@ E.add_data_validation(dvt); dvt.add(f"S{BD_FIRST}:S{BD_LAST}")
 RRs = wb.create_sheet(RRN)
 title(RRs, "ROOM & COMMON AREA REGISTER  -  spaces tracked, and average progress by floor / space group / trade",
       "Default: 10 guest rooms per floor on 1F-6F (101-110 ... 601-610 = 60 rooms), from the 60 WPC bathroom doors in item A-12 - CONFIRM ON SITE. "
-      "Common areas: GF lobby, GF corridor, one corridor per floor 1F-6F (7F corridor off), restaurant and kitchen (GF), spa, gym and cafeteria (floors TBC) and main staircase. Change counts / include flags here; the tracker and breakdown update automatically.",
+      "Common areas: GF lobby, GF corridor, one corridor per floor 1F-6F (7F corridor off), restaurant and kitchen (GF), spa, gym and cafeteria (Separate Location - relocated by owner, no floor in contract) and main staircase. Change counts / include flags here; the tracker and breakdown update automatically.",
       L(4 + len(TRADES)))
 for ci, (h, w) in enumerate([("Floor", 16), ("No. of Guest Rooms (input)", 12), ("First Room No. (input)", 14),
                              ("Last Room No.", 30), ("Remarks", 12)], 1):
@@ -691,7 +691,7 @@ for i, (sid, fl, ty, desc, inc) in enumerate(COMMON):
         RRs[f"{c}{r}"].font = f(c="0000FF" if sid else "000000")
 ty_dv = DataValidation(type="list", formula1='"Corridor,Lobby,Restaurant,Stairs,Kitchen,Spa,Gym,Cafeteria"', allow_blank=True); RRs.add_data_validation(ty_dv)
 ty_dv.add(f"C{CA_FIRST}:C{CA_LAST}")
-fl_dv = DataValidation(type="list", formula1='"' + ",".join(AFLOORS + ["All floors", "TBC"]) + '"', allow_blank=True); RRs.add_data_validation(fl_dv)
+fl_dv = DataValidation(type="list", formula1='"' + ",".join(AFLOORS + ["All floors", "Separate Location", "TBC"]) + '"', allow_blank=True); RRs.add_data_validation(fl_dv)
 fl_dv.add(f"B{CA_FIRST}:B{CA_LAST}")
 inc_dv = DataValidation(type="list", formula1='"1,0"', allow_blank=False); RRs.add_data_validation(inc_dv)
 inc_dv.add(f"E{CA_FIRST}:E{CA_LAST}")
